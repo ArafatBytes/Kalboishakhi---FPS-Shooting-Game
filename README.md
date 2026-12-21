@@ -9,11 +9,21 @@ An original storm-night tactical shooter for the browser, alone or in co-op with
 
 The `.bat` files need [Node.js](https://nodejs.org). They open Chrome or Edge in its own window on the laptop's fast graphics chip, which an ordinary browser window often does not use.
 
-## The mission
+## What is in it
 
-- **Places:** a jute mill with an upper floor and a gallery over the loom hall, a godown, three-storey workers' quarters, and an admin block with a rooftop. Four staircases join the floors. The planning map has a tab for each floor.
-- **Difficulty:** Easy, Normal, Hard and Nightmare. It changes how many enemies there are and how they fight: aim, reaction, hearing, armour, calling for help, flanking, firing through doors, throwing cocktails, waiting on the stairs, and how readily they surrender. All the numbers are in `src/difficulty.js`.
-- **Voices:** everyone speaks Bangla, each with their own voice. Subtitles can be Bangla, English or both.
+- **Four places:** a jute mill compound, the river launch M.V. Rupali-7 at a ghat, a crossroads in Old Dhaka with four houses and linked roofs, and a bank in Motijheel. All have two or three floors joined by stairs.
+- **Sixteen operations**, each with its own place, story and entry point, or a quick mission with any place and any of eight goals: free hostages, arrest the boss alive, seize evidence before it burns, protect a witness, defuse one bomb or three, clear the area, or hold the radio.
+- **Eight kinds of enemy:**
+  - gunman
+  - machete man, who runs at you
+  - shield bearer: shoot his legs or his back, or use a flashbang
+  - marksman, whose red beam gives him away
+  - heavy gunner in armour
+  - bomber
+  - lookout, whose whistle wakes everyone nearby
+  - gang boss
+- **Difficulty:** Easy, Normal, Hard and Nightmare change how many there are, which kinds, and how well they fight. All the numbers are in `src/difficulty.js`.
+- **Voices:** everyone speaks Bangla. Subtitles can be Bangla, English or both. To use your own voice, run `Record voices.bat`, record lines, put the saved file in `assets/voice/own/` and build.
 
 ## Develop
 
@@ -32,11 +42,16 @@ Do not edit `dist/` by hand. If it conflicts in a merge, fix `src/` and rebuild.
 | `src/actions.js`, `src/effects.js` | first-person action animations; lamp shadows and dust |
 | `src/rig.js` | character animation (motion capture, IK, ragdoll), skin/cloth/metal shader, weapon models |
 | `src/net.js`, `src/lan-server.js` | co-op. The host's browser simulates everything; clients send actions and draw snapshots |
-| `src/level.js`, `src/world.js`, `src/tex.js`, `src/sheet.js` | map, collision, light; building meshes; textures; planning map |
+| `src/maps/`, `src/mapkit.js`, `src/furnish.js` | the places. A map lists rooms, doors and stairs; `plan()` makes walls, windows and lamps, and `furnishRooms()` fills the rooms by type |
+| `src/missions.js`, `src/objectives.js` | the operations and mission types, and their rules |
+| `src/enemies.js` | the kinds of enemy: health, weapon, clothes and gear |
+| `src/level.js`, `src/world.js`, `src/tex.js`, `src/sheet.js` | collision, paths, light; building meshes; textures; planning map |
 | `src/assets.js`, `src/audio.js`, `src/guns.js` | asset loader, sound, music and voice playback, weapon statistics |
 | `tools/` | Blender and Python scripts that made `assets/` |
 
 New shared effects or player actions go through `ev()`/`fx` (host to everyone) and `act()`/`do()` (player to host) in `main.js`; otherwise friends will not see them.
+
+To add a map, copy `src/maps/bank.js`, change the lists, add it to `src/maps/index.js`, then run `node test/core.mjs <id>`: it checks that every room, door and staircase can be reached.
 
 Positions are `{ x, y, z }` with `y` at the feet. A storey is `SH` (3.6 m) tall, and rooms, walls, doors and lamps carry their floor number. When something moves, call `level.collide()` and then set `y` from `level.floorAt()`.
 

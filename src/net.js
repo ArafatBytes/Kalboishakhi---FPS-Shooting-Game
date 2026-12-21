@@ -5,13 +5,13 @@ import { Rig } from './rig.js';
 import { GUNS } from './guns.js';
 
 export const clean = s => String(s ?? '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 16) || 'Officer';
-const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, STATES = ['guard', 'combat', 'investigate', 'alert', 'assault', 'cower', 'evac'], ORDERS = ['', 'follow', 'hold', 'move', 'stack', 'clear', 'breach'];
+const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, STATES = ['guard', 'combat', 'investigate', 'alert', 'assault', 'cower', 'evac', 'escort'], ORDERS = ['', 'follow', 'hold', 'move', 'stack', 'clear', 'breach'];
 
 // An AI character on a client: shown and interpolated, never simulated.
 export class Puppet extends Actor {
-  constructor(G, r) { super(G, { b: 'blue', r: 'red', c: 'civ' }[r[1]], r[4], r[5], { y: r[17], skin: r[2], gun: r[3] || undefined, yaw: r[6], name: clean(r[11]), slot: r[13], element: r[14] }); this.id = r[0]; this.t = null; this.read(r); this.pos = { x: r[4], y: r[17], z: r[5] }; this.yaw = r[6]; }
+  constructor(G, r) { super(G, { b: 'blue', r: 'red', c: 'civ' }[r[1]], r[4], r[5], { y: r[17], kind: r[18], skin: r[2], gun: r[3] || undefined, yaw: r[6], name: clean(r[11]), slot: r[13], element: r[14] }); this.id = r[0]; this.t = null; this.read(r); this.pos = { x: r[4], y: r[17], z: r[5] }; this.yaw = r[6]; }
   read(r) {
-    const f = r[8], was = this.alive; this.t = { x: r[4], y: r[17], z: r[5], yaw: r[6], pitch: r[7] }; this.alive = !!(f & 1); this.crouch = !!(f & 2); this.surrendered = !!(f & 4); this.cuffed = !!(f & 8); this.visible = f & 16 ? true : null; this.stun = f & 32 ? .3 : 0; this.gone = !!(f & 64); this.reloadT = f & 128 ? this.gun.reload * .5 : 0; this.hp = r[9]; this.state = STATES[r[10]] || 'guard'; this.order = { k: ORDERS[r[12]] }; if (this.gone) { this.safe = true; this.h.root.visible = false; }
+    const f = r[8], was = this.alive; this.t = { x: r[4], y: r[17], z: r[5], yaw: r[6], pitch: r[7] }; this.alive = !!(f & 1); this.crouch = !!(f & 2); this.surrendered = !!(f & 4); this.cuffed = !!(f & 8); this.visible = f & 16 ? true : null; this.stun = f & 32 ? .3 : 0; this.gone = !!(f & 64); this.armor = f & 256 ? 1 : 0; this.reloadT = f & 128 ? this.gun.reload * .5 : 0; this.hp = r[9]; this.state = STATES[r[10]] || 'guard'; this.order = { k: ORDERS[r[12]] }; if (this.gone) { this.safe = true; this.h.root.visible = false; }
     if (was && !this.alive && !this.gone) this.h.push(r[15] || 0, r[16] || 0, 1, .4);
   }
   update(dt) {
@@ -20,7 +20,7 @@ export class Puppet extends Actor {
     const mv = Math.hypot(this.pos.x - o.x, this.pos.z - o.z); this.speed += (Math.min(6, mv / Math.max(dt, .001)) - this.speed) * Math.min(1, dt * 10); this.steps(mv); this.view(dt);
   }
 }
-const row = a => [a.id, a.team[0], a.h.k, a.gunK && a.gun ? a.gunK : 0, r2(a.pos.x), r2(a.pos.z), r2(a.yaw), r2(a.pitch), (a.alive ? 1 : 0) | (a.crouch ? 2 : 0) | (a.surrendered ? 4 : 0) | (a.cuffed ? 8 : 0) | (a.visible ? 16 : 0) | (a.stun > 0 ? 32 : 0) | (a.gone ? 64 : 0) | (a.reloadT > 0 ? 128 : 0), Math.round(a.hp), STATES.indexOf(a.state), a.name, ORDERS.indexOf(a.order?.k || ''), a.slot, a.element || '', r2(a.h.imp?.x || 0), r2(a.h.imp?.z || 0), r2(a.pos.y)];
+const row = a => [a.id, a.team[0], a.h.k, a.gunK && a.gun ? a.gunK : 0, r2(a.pos.x), r2(a.pos.z), r2(a.yaw), r2(a.pitch), (a.alive ? 1 : 0) | (a.crouch ? 2 : 0) | (a.surrendered ? 4 : 0) | (a.cuffed ? 8 : 0) | (a.visible ? 16 : 0) | (a.stun > 0 ? 32 : 0) | (a.gone ? 64 : 0) | (a.reloadT > 0 ? 128 : 0) | (a.armor > 0 ? 256 : 0), Math.round(a.hp), STATES.indexOf(a.state), a.name, ORDERS.indexOf(a.order?.k || ''), a.slot, a.element || '', r2(a.h.imp?.x || 0), r2(a.h.imp?.z || 0), r2(a.pos.y), a.kind];
 
 export class Net {
   constructor(G) { this.G = G; this.q = []; this.t = 0; this.players = []; this.id = 0; this.host = false; this.roster = []; }
@@ -40,7 +40,7 @@ export class Net {
     if (m.t === 'players') { const gone = this.players.filter(p => !m.list.some(q => q.id === p.id)); this.players = m.list.map(p => ({ id: p.id, name: clean(p.name), gun: GUNS[p.gun] ? p.gun : 'kr7', host: p.host })); for (const p of gone) G.playerLeft(p.id); G.lobbyUI(); return; }
     if (m.t === 'bye') { this.why = m.why; return; } if (m.t !== 'd') return; const d = m.d;
     if (this.host) { const p = G.live && G.players.find(q => q.id === m.from); if (!p) return; if (m.k === 'me') this.readMe(p, d); else if (m.k === 'act') { if (p.alive) G.do(p, ...d); } return; }
-    if (m.k === 'plan') { G.mode = d.mode; G.diff = Math.max(0, Math.min(3, d.skill | 0)); this.status = d.status; G.lobbyUI(); return; }
+    if (m.k === 'plan') { G.mode = d.mode; G.plan_ = d.map; G.opId = d.op; G.diff = Math.max(0, Math.min(3, d.skill | 0)); this.status = d.status; G.lobbyUI(); return; }
     if (m.k === 'start') { G.joinMission(d); return; } if (!G.live) return;
     if (m.k === 'snap') this.readSnap(d); if (m.k === 'end') G.netEnd(d); if (m.k === 'hurt') G.hurtFx(d); if (m.k === 'take') G.takeover(d); if (m.k === 'dead') G.spectate(); if (m.k === 'big') G.bigL(...d);
   }
@@ -55,7 +55,7 @@ export class Net {
       T: r2(G.time), a: G.actors.map(row), e: this.q,
       p: G.players.map(p => [p.id, r2(p.pos.x), r2(p.pos.z), r2(p.yaw), r2(p.pitch), r2(p.eyeH), r2(p.lean), (p.alive ? 1 : 0) | (p.crouch ? 2 : 0) | (p.torch ? 4 : 0) | (p.local ? p.ads > .3 || p.justFired > 0 : p.aim) * 8, Math.round(p.hp), r2(p.bleed), p.local ? p.slots[p.wi].k : p.gunK, p.local ? (p.rel > 0 ? r2(p.rel / p.slots[p.wi].g.reload) : 0) : p.rel || 0, p.ep, r2(p.pos.y)]),
       d: L.doors.map(d => [r2(d.target), d.sgn, (d.locked ? 1 : 0) | (d.destroyed ? 2 : 0) | (d.fast ? 4 : 0) | (d.tried ? 8 : 0) | (d.wire ? (d.wire.team === 'red' ? 16 : 32) : 0), d.charge || 0]),
-      m: [L.power ? 1 : 0, G.go ? 1 : 0, G.waveN, r2(G.sab), r2(G.prep), b ? r2(b.left) : 0, b && b.done ? 1 : 0, G.stats.safe],
+      m: [L.power ? 1 : 0, G.go ? 1 : 0, G.waveN, r2(G.sab), r2(G.prep), b ? r2(b.left) : 0, b && b.done ? 1 : 0, G.stats.safe, G.items ? G.items.reduce((a, q) => a | (q.got ? 1 : q.burnt ? 16 : 0) << q.i, 0) : 0],
     };
   }
   readSnap(s) {
@@ -67,7 +67,7 @@ export class Net {
       p.t = { x: r[1], y: r[13], z: r[2], yaw: r[3], pitch: r[4], eyeH: r[5], lean: r[6] }; p.crouch = !!(r[7] & 2); p.torch = !!(r[7] & 4); p.aim = !!(r[7] & 8); p.alive = al; p.h.root.visible = al; p.rel = r[11]; if (r[12] !== p.ep) { p.ep = r[12]; p.pos = { x: r[1], y: r[13], z: r[2] }; } if (GUNS[r[10]]) this.gun(p, r[10]);
     }
     s.d.forEach((r, i) => { const d = L.doors[i], f = r[2]; d.target = r[0]; if (d.angle < .05 || d.angle !== d.target) d.sgn = r[1]; d.locked = !!(f & 1); d.fast = !!(f & 4); d.tried = !!(f & 8); d.wire = f & 48 ? { team: f & 16 ? 'red' : 'blue' } : null; d.charge = r[3] || null; if (f & 2 && !d.destroyed) { d.destroyed = true; G.doorChanged(d); } });
-    const m = s.m; if (L.power !== !!m[0]) { L.power = !!m[0]; L.sumLight(L.power ? G.brown : 0); } G.go = !!m[1]; G.waveN = m[2]; G.sab = m[3]; G.prep = m[4]; if (G.bomb) { G.bomb.left = m[5]; if (m[6] && !G.bomb.done) { G.bomb.done = true; G.led.material.color.set(0x1a6a3a); } } G.stats.safe = m[7];
+    const m = s.m; if (L.power !== !!m[0]) { L.power = !!m[0]; L.sumLight(L.power ? G.brown : 0); } G.go = !!m[1]; G.waveN = m[2]; G.sab = m[3]; G.prep = m[4]; if (G.bomb) { G.bomb.left = m[5]; if (m[6] && !G.bomb.done) { G.bomb.done = true; G.led.material.color.set(0x1a6a3a); } } G.stats.safe = m[7]; if (G.items) for (const q of G.items) { if (m[8] >> q.i & 1) G.itemL(q.i, 1); else if (m[8] >> q.i & 16) G.itemL(q.i, 0); }
     for (const [k, a, skip] of s.e) if (skip !== this.id) G.fx[k]?.apply(G, a);
   }
   // Browsers stop drawing hidden tabs. If the host switches away, a worker keeps the game running for everyone else.

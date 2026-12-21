@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { A } from './assets.js';
 import { U, INS } from './world.js';
 import { YARD, layerOf } from './level.js';
+import { GUNS } from './guns.js';
+import { bladeParts } from './enemies.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -66,6 +68,7 @@ export const GUN_FIT = {
   s9: { muzzle: [0, .05, -.108], sight: .0655, fore: [-.014, -.058, -.004], grip: [0, -.034, .012], eject: [.012, .05, -.02], len: .12, pistol: true },
 };
 export function makeGun(k, first = false, light = newLight()) {
+  if (k === 'da') { const g = new THREE.Group(), [b, w] = bladeParts(); g.add(b, w); g.userData = { k: 'da', blade: true, parts: {}, light, mats: [b.material], muzzle: V(0, 0, -.4), sight: .06, fore: V(0, 0, .03), grip: V(0, 0, .02), eject: V(), pistol: true, kick: 0 }; return g; } k = GUNS[k]?.mesh || k;
   const { head, geo } = A.mesh[k], g = new THREE.Group(), T = A.tex, parts = {}, f = GUN_FIT[k];
   const m = heroMat({ map: T[k + '_c'], normalMap: T[k + '_n'], roughnessMap: T[k + '_o'], metalnessMap: T[k + '_o'], roughness: 1, metalness: 1, envMapIntensity: 1 }, light);
   for (const [n, [st, c]] of Object.entries(head.parts)) {
@@ -132,6 +135,8 @@ export class Rig {
   }
   geometry(D) { if (!D.gg) { D.geo.clearGroups(); D.groups.forEach(([, s, c], i) => D.geo.addGroup(s, c, i)); D.gg = 1; } return D.geo; }
   setGun(k) { if (this.gun) this.root.remove(this.gun); this.gunK = k; this.gun = makeGun(k, false, this.light); this.gun.userData.mats[0].userData.env = 1; this.mats = [...this.mats.filter(m => m !== this.gm), this.gm = this.gun.userData.mats[0]]; this.root.add(this.gun); }
+  // Fixes a mesh, positioned as if the body stood in its rest pose, to a bone.
+  attach(bone, o) { const i = this.D.B[bone]; o.updateMatrix(); o.applyMatrix4(this.D.inv[i]); o.layers.enable(1); this.bones[i].add(o); }
   dispose() { for (const m of this.mats) m.dispose(); this.blob?.material.dispose(); this.mesh?.skeleton.dispose(); }
   lit(L, brown) { const p = this.root.position, e = lightHere(L, p.x, p.y + 1.35, p.z, this.light, brown); for (const m of this.mats) m.envMapIntensity += (m.userData.env * e - m.envMapIntensity) * .4; }
   fk(from = 0) { const { par, lp, n } = this.D; for (let i = from; i < n; i++) { const p = par[i]; if (p < 0) { this.wq[i].copy(this.lq[i]); this.wp[i].copy(this.pel); } else { this.wq[i].multiplyQuaternions(this.wq[p], this.lq[i]); this.wp[i].copy(lp[i]).applyQuaternion(this.wq[p]).add(this.wp[p]); } } }
@@ -190,7 +195,8 @@ export class Rig {
     if (armed) {
       const u = this.gun.userData; gunAction(this.gun, dt); const eye = D.eye.clone().applyQuaternion(this.wq[hi].clone().multiply(D.rq[hi].clone().invert())).add(this.wp[hi]), aimQ = E(s.pitch || 0, 0, 0), k = this.up, sh = this.wp[B.Spine2], far = u.pistol ? -.5 : -.335;
       const pa = V(.026, -u.sight - .004, far + this.recoil * .035).applyQuaternion(aimQ).add(eye), pl = V(.1, u.pistol ? -.12 : -.1, u.pistol ? -.3 : -.27).add(sh), ql = E(-.78, u.pistol ? .2 : .62, u.pistol ? 0 : .22), t = k * k * (3 - 2 * k); pl.y += sway * .012 * mv; if (run > .3) pl.x += sway * .02; const pos = pl.lerp(pa, t), rot = ql.slerp(aimQ.multiply(E(this.recoil * .05, 0, 0)), t), rl = s.rel > 0 ? Math.sin(clamp(s.rel, 0, 1) * Math.PI) : 0;
-      if (rl) { rot.multiply(E(.3 * rl, .15 * rl, .35 * rl)); pos.y -= .07 * rl; } this.gun.position.copy(pos); this.gun.quaternion.copy(rot); this.hold(pos, rot, u, ov && ov.off ? ov.off : rl ? { w: ss(0, .6, rl) * .98, p: V(-.17, this.pel.y + .12, -.16), F: V(.25, -.8, -.5), P: V(.7, .1, .6) } : null, ov && ov.offR);
+      if (u.blade) { const a = ov && ov.k === 'slash' ? ov.t : -1, up_ = a < 0 ? .55 * k : a < .35 ? .55 + .45 * ss(0, .35, a) : 1 - ss(.35, .55, a) * 1.25 + ss(.75, 1, a) * .8; pos.set(lerp(.24, .2, up_) - (a > .35 ? ss(.35, .55, a) * (1 - ss(.75, 1, a)) * .3 : 0), sh.y + lerp(-.24, .34, clamp(up_, 0, 1)) + sway * .02 * mv, sh.z + lerp(-.36, -.12, clamp(up_, 0, 1)) - (a > .35 ? .3 * ss(.35, .5, a) * (1 - ss(.75, 1, a)) : 0)); rot.copy(E(lerp(-.35, 1.35, clamp(up_, -.2, 1)), .1, .1)); }
+      if (rl) { rot.multiply(E(.3 * rl, .15 * rl, .35 * rl)); pos.y -= .07 * rl; } this.gun.position.copy(pos); this.gun.quaternion.copy(rot); this.hold(pos, rot, u, ov && ov.off ? ov.off : rl ? { w: ss(0, .6, rl) * .98, p: V(-.17, this.pel.y + .12, -.16), F: V(.25, -.8, -.5), P: V(.7, .1, .6) } : u.blade ? { w: 1, p: V(-.27 - sway * .03, sh.y - .3 + run * .1, sh.z - .2 - sway * .14 * mv), F: V(.15, .1 + run * .5, -1), P: V(1, 0, .1), set: 'wrap' } : s.shield ? { w: 1, p: V(-.1, this.pel.y + (this.cr > .5 ? .25 : .16), sh.z - .3), F: V(.3, .2, -1), P: V(0, -.2, -1), set: 'wrap' } : null, ov && ov.offR);
     } else if (kneel) {
       const c = this.wp[B.Spine2], y = c.y; if (s.mode === 'hands') for (const [q, g] of [['L', -1], ['R', 1]]) { this.reach(q + 'arm', V(g * .24, y + .42 + Math.sin(this.t * 3 + g) * .008, c.z - .08), V(g * 1, -.5, .1)); this.hand(q, V(g * -.12, 1, .05), V(0, .05, -1), 'open'); }
       if (s.mode === 'cuffed') for (const [q, g] of [['L', -1], ['R', 1]]) { this.reach(q + 'arm', V(g * .055, this.pel.y + .16, c.z + .2), V(g * 1, .1, 1)); this.hand(q, V(-g * .35, -1, .15), V(0, .1, 1), 'loose'); }
