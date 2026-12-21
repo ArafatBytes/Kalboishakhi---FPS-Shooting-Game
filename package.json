@@ -1,0 +1,18 @@
+{
+  "name": "kalboishakhi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KALBOISHAKHI - an original storm-night tactical shooter",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/core.mjs && node build.js && node test/play.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0"
+  }
+}
