@@ -1,0 +1,12 @@
+// Every generated sound is finite and audible, every voice clip decodes, and the menu fits common window sizes.
+import puppeteer from 'puppeteer-core';
+import { existsSync, mkdirSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+let bad = 0; const check = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; }; mkdirSync('test/shots', { recursive: true });
+const b = await puppeteer.launch({ executablePath: ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync), headless: true, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required'], defaultViewport: { width: 1280, height: 720 } });
+const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.goto(pathToFileURL('dist/kalboishakhi.html').href); await p.waitForFunction('window.__KB', { timeout: 60000 }); await p.screenshot({ path: 'test/shots/menu_small.png' });
+for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [1536, 864]]) { await p.setViewport({ width: w, height: h }); check(`menu fits ${w}x${h}`, await p.evaluate(() => { const m = document.querySelector('#menu'); return m.scrollHeight <= m.clientHeight + 1; })); }
+// audio: every generated sound must be finite and audible, music included; all clips must decode
+await p.evaluate(() => __KB.audio.init()); const r = await p.evaluate(async () => { const A = __KB.audio, o = {}; for (const k in A.b) { const d = A.b[k].getChannelData(0); let m = 0, bad = 0, e = 0; for (const v of d) { if (!isFinite(v)) bad++; m = Math.max(m, Math.abs(v)); e += v * v; } if (bad || m < .02 || m > 1.001 || ['tune', 'frog', 'gecko', 'dog', 'bell', 'horn'].includes(k)) o[k] = [bad, +m.toFixed(2), +Math.sqrt(e / d.length).toFixed(3)]; } let n = 0, f = 0; for (const [k, v] of Object.entries(window.KB_VOICE)) { const t = atob(v[1]), u = Uint8Array.from(t, c => c.charCodeAt(0)); try { const q = await A.ctx.decodeAudioData(u.buffer); if (Math.abs(q.duration - v[0]) < .15) n++; else f++; } catch { f++; } } return { o, decoded: n, failed: f }; });
+check('generated sounds are clean', !Object.values(r.o).some(q => q[0] || q[1] < .02 || q[1] > 1.001), JSON.stringify(r.o)); check('all voice clips decode', r.decoded > 500 && !r.failed, `${r.decoded} good, ${r.failed} bad`);
+await b.close(); console.log(bad ? `FAILED ${bad}` : 'PASS sound'); process.exit(bad ? 1 : 0);

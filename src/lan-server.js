@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
 
-const solo = process.argv.includes('--solo'), PORT = +(process.env.PORT || (solo ? 8421 : 8420)), DIR = __dirname, MAX = 8, FILES = { '/': 'kalboishakhi.html', '/kalboishakhi.html': 'kalboishakhi.html', '/assets.js': 'assets.js' };
+const solo = process.argv.includes('--solo'), PORT = +(process.env.PORT || (solo ? 8421 : 8420)), DIR = __dirname, MAX = 8, FILES = { '/': 'kalboishakhi.html', '/kalboishakhi.html': 'kalboishakhi.html', '/assets.js': 'assets.js', '/world.js': 'world.js', '/voice.js': 'voice.js' };
 const lan = () => Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter(i => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.')).map(i => ({ n, a: i.address }))).sort((p, q) => /virtual|vethernet|wsl|vmware|docker|vpn/i.test(p.n) - /virtual|vethernet|wsl|vmware|docker|vpn/i.test(q.n)).map(i => `${i.a}:${PORT}`);
 
 const srv = http.createServer((q, r) => {

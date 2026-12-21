@@ -9,6 +9,7 @@ function readMesh(buf) {
   let o = 4 + n; const take = (T, c) => { const a = new T(buf, o, c); o += a.byteLength; return a; }, g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(take(Float32Array, head.n * 3), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(take(Int8Array, head.n * 4), 4, true));
+  { const q = g.attributes.normal.array; let z = 0; for (let i = 0; i < q.length; i += 4) if (!q[i] && !q[i + 1] && !q[i + 2]) { q[i + 1] = 127; z++; } head.fixed = z; } // simplified models can contain empty normals
   g.setAttribute('uv', new THREE.BufferAttribute(take(Float32Array, head.n * 2), 2));
   if (head.bones) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(take(Uint8Array, head.n * 4), 4));
@@ -40,7 +41,7 @@ function environment(r) {
 
 export async function loadAssets(renderer, small, progress = () => {}) {
   const P = window.KB_ASSETS; if (!P) throw new Error('assets.js is missing. Keep it in the same folder as this page');
-  const names = Object.keys(P); let done = 0;
+  const names = Object.keys(P); let done = 0, last = performance.now(); // pause only now and then: background tabs make every pause cost a second
   const work = names.map(name => async () => {
     const buf = bytes(P[name]); delete P[name];
     if (name === 'clips.json') A.clips = JSON.parse(new TextDecoder().decode(buf));
@@ -48,6 +49,6 @@ export async function loadAssets(renderer, small, progress = () => {}) {
     else { const t = await readTexture(name, buf, small); renderer.initTexture(t); A.tex[name.replace(/\.\w+$/, '')] = t; }
     progress(++done / names.length);
   });
-  await Promise.all(Array.from({ length: 6 }, async () => { while (work.length) { await work.shift()(); await new Promise(r => setTimeout(r)); } }));
+  await Promise.all(Array.from({ length: 6 }, async () => { while (work.length) { await work.shift()(); if (performance.now() - last > 120) { last = performance.now(); await new Promise(r => setTimeout(r)); } } }));
   A.env = environment(renderer);
 }

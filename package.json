@@ -9,7 +9,7 @@
     "assets": "node build.js --assets",
     "play": "node dist/lan-server.cjs --solo",
     "lan": "node dist/lan-server.cjs",
-    "test": "node test/core.mjs && node build.js && node test/play.mjs && node test/lan.mjs"
+    "test": "node test/core.mjs && node build.js && node test/sound.mjs && node test/play.mjs && node test/lan.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

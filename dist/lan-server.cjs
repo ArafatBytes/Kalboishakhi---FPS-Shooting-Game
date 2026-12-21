@@ -3872,7 +3872,7 @@ var solo = process.argv.includes("--solo");
 var PORT = +(process.env.PORT || (solo ? 8421 : 8420));
 var DIR = __dirname;
 var MAX = 8;
-var FILES = { "/": "kalboishakhi.html", "/kalboishakhi.html": "kalboishakhi.html", "/assets.js": "assets.js" };
+var FILES = { "/": "kalboishakhi.html", "/kalboishakhi.html": "kalboishakhi.html", "/assets.js": "assets.js", "/world.js": "world.js", "/voice.js": "voice.js" };
 var lan = () => Object.entries(import_node_os.default.networkInterfaces()).flatMap(([n, a]) => a.filter((i) => i.family === "IPv4" && !i.internal && !i.address.startsWith("169.254.")).map((i) => ({ n, a: i.address }))).sort((p, q) => /virtual|vethernet|wsl|vmware|docker|vpn/i.test(p.n) - /virtual|vethernet|wsl|vmware|docker|vpn/i.test(q.n)).map((i) => `${i.a}:${PORT}`);
 var srv = import_node_http.default.createServer((q, r) => {
   const f = FILES[(q.url || "/").split("?")[0]];
