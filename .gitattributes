@@ -1,0 +1,5 @@
+*.bat text eol=crlf
+*.bin binary
+*.webp binary
+*.jpg binary
+dist/** -text

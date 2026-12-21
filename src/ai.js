@@ -1,16 +1,18 @@
 // Officers, hostiles and workers. Same body, different brains.
-import { Human, STYLES, GUNS } from './guns.js';
+import { GUNS } from './guns.js';
+import { Rig, SKINS } from './rig.js';
 const R = Math.random, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const yawTo = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 let ID = 1;
+const A_SKIN = new Set(Object.values(SKINS).flat());
 export class Actor {
   constructor(G, team, x, z, o = {}) {
     Object.assign(this, { G, team, id: ID++, pos: { x, z }, yaw: o.yaw ?? R() * 6, pitch: 0, hp: 100, alive: true, speed: 0, crouch: false, stun: 0, target: null, aware: new Map(), lastSeen: null, seeT: 0, tick: R() * .1, path: null, dest: null, state: 'guard', order: null, name: o.name || '', surrendered: false, cuffed: false, fake: false, burst: 0, cool: 0, react: 0, doorT: 0, wait: R() * 4, home: { x, z }, stuck: 0, stepD: 0, strafe: 0, element: o.element, slot: o.slot ?? 0, look: null });
-    const st = team === 'blue' ? STYLES.blue : team === 'red' ? STYLES.red[(R() * 4) | 0] : STYLES.civ[(o.slot ?? 0) % 3];
-    this.gunK = o.gun || (team === 'red' ? ['mp', 'kr7', 'dhol', 's9'][(R() * 4) | 0] : 'kr7'); this.gun = team === 'civ' ? null : GUNS[this.gunK]; this.ammo = this.gun ? this.gun.mag : 0; this.reloadT = 0; this.vest = !!st.vest;
-    this.h = new Human(st, G.M.T, this.gun ? this.gunK : null); G.scene.add(this.h.root); this.view(0);
+    const sk = SKINS[team];
+    this.gunK = o.gun || (team === 'red' ? ['mp', 'kr7', 'dhol', 's9'][(R() * 4) | 0] : 'kr7'); this.gun = team === 'civ' ? null : GUNS[this.gunK]; this.ammo = this.gun ? this.gun.mag : 0; this.reloadT = 0; this.vest = false; this.vx = this.vz = 0;
+    this.h = new Rig(o.skin && A_SKIN.has(o.skin) ? o.skin : team === 'red' ? sk[(R() * sk.length) | 0] : sk[(o.slot ?? 0) % sk.length], this.gun ? this.gunK : null); G.scene.add(this.h.root); this.view(0);
   }
-  get eyeY() { return this.surrendered || this.team === 'civ' && this.state === 'cower' ? 1.05 : this.crouch ? 1.2 : 1.56; }
+  get eyeY() { return this.surrendered || this.team === 'civ' && this.state === 'cower' ? 1.15 : this.crouch ? 1.27 : 1.58; }
   eye() { return { x: this.pos.x, y: this.eyeY, z: this.pos.z }; }
   threat() { return this.alive && !this.surrendered && this.team !== 'civ'; }
   goTo(p, sp = 1.8) { if (this.dest && dist(this.dest, p) < .5 && this.path) { this.mspeed = sp; return; } this.dest = { x: p.x, z: p.z }; this.mspeed = sp; this.path = this.G.level.path(this.pos.x, this.pos.z, p.x, p.z); this.stuck = 0; }
@@ -37,7 +39,7 @@ export class Actor {
   }
   hurt(dmg, by, part) {
     if (!this.alive) return; const G = this.G; this.hp -= dmg * (part === 'body' && (this.team === 'blue' || this.vest) ? .6 : 1); G.audio.play('grunt', { ...this.pos, y: 1.4 }, .5, .9 + R() * .3, G.occ(this.pos));
-    if (this.hp <= 0) { this.alive = false; this.stop(); const s = Math.cos(yawTo(this.pos, by ? by.pos : this.pos) - this.yaw); this.h.fallDir = s > 0 ? 1 : -1; G.onDeath(this, by); }
+    if (this.hp <= 0) { this.alive = false; this.stop(); const s = Math.cos(yawTo(this.pos, by ? by.pos : this.pos) - this.yaw); void s; if (by) { const d = dist(by.pos, this.pos) || 1, f = part === 'legs' && dmg > 60 ? 3.2 : Math.min(2.6, .9 + dmg / 60); this.h.push((this.pos.x - by.pos.x) / d, (this.pos.z - by.pos.z) / d, f, .25); } G.onDeath(this, by); }
     else if (this.team === 'blue') { if (by && by.team === 'red' && !this.visible) this.heed(by.pos, 4); } else if (this.team === 'red' && !this.surrendered) { if (by && !this.visible) { this.lastSeen = { ...by.pos }; this.state = 'combat'; this.yaw = yawTo(this.pos, by.pos) + (R() - .5); } if (this.hp < 45) this.tryYield(.15); }
   }
   turn(y, dt, rate = 6) { const d = wrap(y - this.yaw); this.yaw += Math.sign(d) * Math.min(Math.abs(d), rate * dt); return Math.abs(d); }
@@ -46,7 +48,7 @@ export class Actor {
     if (!t || !t.threat()) { this.visible = null; return; } const off = this.turn(yawTo(this.pos, t.pos), dt, 7), e = this.eye(), d = dist(this.pos, t.pos), ty = t.eyeY - .32; this.pitch = Math.atan2(ty - e.y, d); this.react -= dt; this.cool -= dt; if (this.react > 0 || off > .12 || this.cool > 0) return;
     for (const o of G.everyone()) if (o !== this && o.alive && o.team === this.team) { const od = dist(this.pos, o.pos); if (od < d && od > .1 && Math.abs(wrap(yawTo(this.pos, o.pos) - this.yaw)) < Math.atan(.45 / od)) { this.cool = .15; this.strafe = R() < .5 ? -1 : 1; return; } }
     if (this.burst <= 0) this.burst = this.gun.auto ? 2 + (R() * 4 | 0) : 1; const err = (this.team === 'blue' ? .022 : .036 / G.skill) * (1 + Math.max(0, .5 - this.react * -1)) * (1 + (G.brown < .5 && this.team === 'red' ? .8 : 0)) * (this.speed > .5 ? 1.5 : 1), g = () => (R() + R() + R() - 1.5) * err * 1.4;
-    const y = this.yaw + g(), p = this.pitch + g(); G.fire(this, e, { x: -Math.sin(y) * Math.cos(p), y: Math.sin(p), z: -Math.cos(y) * Math.cos(p) }, this.gun); this.h.recoil = 1; this.burst--; this.ammo--; this.cool = this.burst > 0 ? 60 / this.gun.rpm : .25 + R() * .45 + (this.gun.auto ? 0 : .2); if (this.ammo <= 0) { this.reloadT = this.gun.reload + .4; G.audio.play('mag', this.pos, .5); if (this.team === 'blue') G.say(this, 'Reloading!'); }
+    const y = this.yaw + g(), p = this.pitch + g(); G.fire(this, e, { x: -Math.sin(y) * Math.cos(p), y: Math.sin(p), z: -Math.cos(y) * Math.cos(p) }, this.gunK); this.burst--; this.ammo--; this.cool = this.burst > 0 ? 60 / this.gun.rpm : .25 + R() * .45 + (this.gun.auto ? 0 : .2); if (this.ammo <= 0) { this.reloadT = this.gun.reload + .4; G.audio.play('mag', this.pos, .5); if (this.team === 'blue') G.say(this, 'Reloading!'); }
   }
   move(dt) {
     const G = this.G, L = G.level; let sp = 0; const from = { ...this.pos };
@@ -60,12 +62,15 @@ export class Actor {
     for (const o of G.everyone()) if (o !== this && o.alive) { const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, q = Math.hypot(dx, dz); if (q < .5 && q > .001) { const k = (.5 - q) * .3 / q; this.pos.x += dx * k; this.pos.z += dz * k; } }
     L.collide(this.pos, .24); const mv = dist(from, this.pos); this.speed += (mv / Math.max(dt, .001) - this.speed) * Math.min(1, dt * 10);
     if (sp > .1 && mv < sp * dt * .25) { this.stuck += dt; if (this.stuck > .8) { this.stuck = 0; if (this.path && this.path.length) { const a = R() * 6.28; this.pos.x += Math.cos(a) * .12; this.pos.z += Math.sin(a) * .12; this.path = L.path(this.pos.x, this.pos.z, this.dest.x, this.dest.z); } } } else this.stuck = Math.max(0, this.stuck - dt);
-    this.stepD += mv; if (this.stepD > .85) { this.stepD = 0; if (this.speed > .8) G.audio.play(L.inside(this.pos.x, this.pos.z) ? 'step' + (R() * 3 | 0) : 'mud', { ...this.pos, y: .1 }, this.speed > 2.4 ? .6 : .28, 1, G.occ(this.pos)); if (this.team === 'red' && this.speed > 2.4) G.noise(this.pos, 7, 'blue'); }
+    this.steps(mv);
+  }
+  steps(mv) {
+    const G = this.G, L = G.level; this.stepD += mv; if (this.stepD > .85) { this.stepD = 0; if (this.speed > .8) G.audio.play(L.inside(this.pos.x, this.pos.z) ? 'step' + (R() * 3 | 0) : 'mud', { ...this.pos, y: .1 }, this.speed > 2.4 ? .6 : .28, 1, G.occ(this.pos)); if (G.host && this.team === 'red' && this.speed > 2.4) G.noise(this.pos, 7, 'blue'); }
   }
   idleLook(dt) { this.wait -= dt; if (this.wait < 0) { this.wait = 2 + R() * 4; this.gaze = this.yaw + (R() - .5) * 2.4; } if (this.gaze != null) this.turn(this.gaze, dt, 1.6); this.pitch *= 1 - dt * 3; }
   red(dt) {
     const G = this.G, L = G.level;
-    if (this.surrendered) { if (this.fake && !this.cuffed) { this.fakeT -= dt; if (this.fakeT < 0 && !G.covered(this)) { this.surrendered = false; this.fake = false; this.h.gun.visible = true; this.state = 'combat'; } } return; }
+    if (this.surrendered) { if (this.fake && !this.cuffed) { this.fakeT -= dt; if (this.fakeT < 0 && !G.covered(this)) { this.surrendered = false; this.fake = false; this.state = 'combat'; } } return; }
     if (this.visible) { if (this.state !== 'combat' && this.state !== 'assault') this.state = 'combat'; if (this.state === 'combat' && this.plan !== 'retreat') this.stop(); this.crouch = this.plan === 'camp'; this.shoot(dt); return; }
     this.crouch = false;
     if (this.state === 'combat') {
@@ -80,15 +85,21 @@ export class Actor {
     const G = this.G, L = G.level, o = this.order || { k: 'hold' }; if (this.visible) { if (this.visible.surrendered) this.visible = null; else { this.shoutT = (this.shoutT || 0) - dt; if (this.shoutT < 0 && !this.visible.visible) { this.shoutT = 3; G.shout(this, true); } this.shoot(dt); if (o.k !== 'clear' && o.k !== 'follow') this.path = null; return; } }
     this.pitch *= 1 - dt * 4; if (this.heedT > 0) { this.heedT -= dt; if (this.arrived()) { this.turn(yawTo(this.pos, this.heedAt), dt, 6); return; } } const job = !(o.k === 'stack' || o.k === 'breach') && G.jobFor(this);
     if (job) { if (dist(this.pos, job.pos) > 1.15) this.goTo(job.pos, 2.2); else { this.stop(); this.turn(yawTo(this.pos, job.pos), dt); this.jobT = (this.jobT || 0) + dt; if (this.jobT > 1.6) { this.jobT = 0; if (job.team === 'civ') G.freeHostage(job, this); else G.cuff(job, this); } } return; }
-    if (o.k === 'follow') { const p = G.trailPoint(1.5 * (this.slot + 1)); if (dist(this.pos, p) > 1.1) this.goTo(p, dist(this.pos, p) > 4 ? 3.6 : 2.2); else { this.stop(); this.turn(G.player.yaw + [0, .9, -.9, 2.6][this.slot % 4], dt, 3); } this.crouch = G.player.crouch; }
+    if (o.k === 'follow') { const w = o.who && o.who.alive ? o.who : G.players.find(q => q.alive) || G.player, p = G.trailPoint(1.5 * (this.slot + 1), w); if (dist(this.pos, p) > 1.1) this.goTo(p, dist(this.pos, p) > 4 ? 3.6 : 2.2); else { this.stop(); this.turn(w.yaw + [0, .9, -.9, 2.6][this.slot % 4], dt, 3); } this.crouch = w.crouch; }
     else if (o.p) { this.crouch = false; if (dist(this.pos, o.p) > .45 && !(o.done)) { this.look = o.yaw ?? null; this.goTo(o.p, o.sp || 2.2); if (this.arrived()) o.done = true; } else { o.done = true; this.stop(); if (o.yaw != null) this.turn(o.yaw + Math.sin(G.time * .5 + this.id) * .35, dt, 4); else this.idleLook(dt); } }
     else if (o.face != null) this.turn(o.face + Math.sin(G.time * .6 + this.id) * .45, dt, 3);
     else this.idleLook(dt); void L;
   }
   civ(dt) { if (this.state === 'evac') { if (this.arrived() && dist(this.pos, this.G.exit) > 2) this.goTo(this.G.exit, 2.7); if (dist(this.pos, this.G.exit) < 2.5 && !this.safe) { this.safe = true; this.G.onSafe(this); } } }
-  view(dt) { const g = this.h.root; g.position.set(this.pos.x, 0, this.pos.z); g.rotation.y = this.yaw; const m = this.cuffed ? 'cuffed' : this.surrendered ? 'hands' : this.team === 'civ' ? (this.state === 'cower' ? 'cower' : 'walk') : this.visible || this.state !== 'guard' || this.team === 'blue' ? 'gun' : 'low'; this.h.pose({ speed: this.alive ? this.speed : 0, crouch: this.crouch, pitch: this.stun > 0 ? -.5 : this.pitch, mode: this.alive ? m : 'dead', dead: !this.alive }, dt); if (this.stun > 0 && this.alive) this.h.head.rotation.y = Math.sin(this.G.time * 9) * .5; }
+  view(dt) {
+    const g = this.h.root, G = this.G, k = Math.min(1, dt * 9); if (dt > 0) { const o = this.lp || this.pos; if (Math.hypot(this.pos.x - o.x, this.pos.z - o.z) < 1) { this.vx += ((this.pos.x - o.x) / dt - this.vx) * k; this.vz += ((this.pos.z - o.z) / dt - this.vz) * k; } this.lp = { ...this.pos }; }
+    g.position.set(this.pos.x, 0, this.pos.z); g.rotation.y = this.yaw; if (G.unseen(this)) { this.lag = (this.lag || 0) + dt; if (this.lag < .12) return; dt = this.lag; } this.lag = 0;
+    const m = this.cuffed ? 'cuffed' : this.surrendered ? 'hands' : this.team === 'civ' ? (this.state === 'cower' ? 'cower' : 'walk') : this.visible || this.state !== 'guard' || this.team === 'blue' ? 'gun' : 'low';
+    this.h.pose({ speed: this.alive ? this.speed : 0, dir: wrap(Math.atan2(-this.vx, -this.vz) - this.yaw), vx: this.vx, vz: this.vz, crouch: this.crouch, pitch: this.stun > 0 ? -.5 : this.pitch, mode: m, aim: !!this.visible || this.justFired > 0 || this.team === 'red' && this.state === 'combat' && this.speed < 1.8, stun: this.stun > 0, rel: this.reloadT > 0 && this.gun ? 1 - this.reloadT / (this.gun.reload + .4) : 0, dead: !this.alive, level: G.level }, dt);
+    this.lt = (this.lt ?? 0) - dt; if (this.lt <= 0) { this.lt = .1 + R() * .04; this.h.lit(G.level, G.brown); }
+  }
   update(dt) {
-    if (!this.alive) { if (this.h.fall < 1) this.view(dt); return; } this.justFired = Math.max(0, (this.justFired || 0) - dt); this.stun = Math.max(0, this.stun - dt); this.tick -= dt; if (this.tick < 0) { this.tick = .1; if (!this.surrendered && this.team !== 'civ') this.perceive(); }
+    if (!this.alive) { if (this.h.fall < 1 && !this.gone) this.view(dt); return; } this.justFired = Math.max(0, (this.justFired || 0) - dt); this.stun = Math.max(0, this.stun - dt); this.tick -= dt; if (this.tick < 0) { this.tick = .1; if (!this.surrendered && this.team !== 'civ') this.perceive(); }
     if (this.visible && !this.visible.threat()) this.visible = null; if (this.stun <= 0) this[this.team](dt); if (this.alive) { this.move(dt); this.view(dt); }
   }
 }

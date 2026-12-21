@@ -1,0 +1,48 @@
+// Real LAN test: starts the server and plays with three browsers, one host and two friends.
+import puppeteer from 'puppeteer-core';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync), PORT = 8431, URL_ = `http://localhost:${PORT}/?lan`, wait = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const check = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
+const srv = spawn(process.execPath, ['dist/lan-server.cjs', '--no-open'], { env: { ...process.env, PORT } }); let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
+for (let i = 0; i < 50 && !log.includes('running'); i++) await wait(100);
+mkdirSync('test/shots', { recursive: true }); const errs = [], bs = [];
+const join = async name => {
+  const b = await puppeteer.launch({ executablePath: chrome, headless: true, protocolTimeout: 90000, args: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force_high_performance_gpu'], defaultViewport: { width: 960, height: 540 } }); bs.push(b);
+  const p = await b.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message + (e.stack || '').slice(0, 300))); p.on('console', m => { if (['error', 'warn'].includes(m.type()) && !/GPU stall|preload|favicon|404/i.test(m.text())) errs.push(name + ': ' + m.text().slice(0, 300)); });
+  await p.goto(URL_); await p.waitForFunction('window.__KB', { timeout: 60000 }); await p.type('#lanName', name); await p.click('#lanGo'); await p.waitForFunction('__KB.net&&__KB.net.players.length', { timeout: 10000 }); return p;
+};
+try {
+  const H = await join('Arafat<b>'), [A, B] = await Promise.all([join('Rafi'), join('Nila')]), all = [H, A, B], ev = (p, f, ...a) => p.evaluate(f, ...a);
+  await H.waitForFunction('__KB.net.players.length===3'); check('first in is host, others are not', await ev(H, () => __KB.net.host) && !await ev(A, () => __KB.net.host)); check('names are cleaned', await ev(A, () => __KB.net.players[0].name === 'Arafatb'));
+  await A.click('#lanGuns [data-g=dhol]'); await H.waitForFunction('__KB.net.players.some(p=>p.gun==="dhol")'); await H.screenshot({ path: 'test/shots/lobby.png' }); await H.click('#lanModes [data-m=extract]'); await H.click('#lanPlan'); await A.waitForFunction('__KB.net.status==="plan"'); await H.click('#start');
+  await Promise.all(all.map(p => p.waitForFunction('__KB.live&&__KB.state==="play"&&__KB.actors.length>5', { timeout: 20000 }))); await wait(600); await ev(H, () => { __KB.actors.forEach(a => { if (a.team === 'red') { a.pos = { x: 50 + a.id % 5, z: 38 }; a.state = 'guard'; a.perceive = () => {}; a.stop(); } }); });
+  const same = await Promise.all(all.map(p => ev(p, () => __KB.level.props.map(q => q.type).join()))); check('all machines build the same mill', same[0] === same[1] && same[1] === same[2]);
+  check('three humans, squad reduced to two', await ev(A, () => __KB.players.length === 3 && __KB.actors.filter(a => a.team === 'blue').length === 2));
+  check('chosen weapon used', await ev(B, () => __KB.players.some(p => p.name === 'Rafi' && p.gunK === 'dhol')));
+  // movement is seen by everyone
+  const me = await ev(A, () => __KB.player.id), x0 = await ev(H, id => ({ ...__KB.players.find(p => p.id === id).pos }), me); await A.keyboard.down('KeyW'); await wait(1300); await A.keyboard.up('KeyW'); await wait(500);
+  const pa = await ev(A, () => __KB.player.pos), ph = await ev(H, id => __KB.players.find(p => p.id === id).pos, me), pb = await ev(B, id => __KB.players.find(p => p.id === id).pos, me), d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  check('a friend walking is seen by host and third player', d(pa, x0) > 1 && d(pa, ph) < .3 && d(pa, pb) < .3, `moved ${d(pa, x0).toFixed(2)}m, off by ${d(pa, ph).toFixed(2)} and ${d(pa, pb).toFixed(2)}`);
+  // a client opens a door, everyone sees it
+  const put = (p, x, z, yaw) => ev(p, (x, z, yaw) => { Object.assign(__KB.player.pos, { x, z }); __KB.player.yaw = yaw; __KB.player.pitch = 0; }, x, z, yaw), tap = async (p, k, ms = 60) => { await p.keyboard.down(k); await wait(ms); await p.keyboard.up(k); };
+  await ev(H, () => { __KB.level.doors.forEach(q => { q.locked = false; q.wire = null; }); }); await wait(200); await put(A, 5, 12, 0); await wait(600); await tap(A, 'KeyF'); await wait(1300); const door = () => __KB.level.doors.find(q => q.x === 5 && q.z === 11).angle; check('a friend opens a door for everyone', (await Promise.all(all.map(p => ev(p, door)))).every(a => a > 1.4));
+  // shooting: client kills a hostile through the host
+  await ev(H, () => { const r = __KB.actors.find(a => a.team === 'red'); r.pos = { x: 24, z: 12.5 }; window.tid = r.id; r.crouch = false; r.red = () => {}; }); await put(A, 21, 12.5, -Math.PI / 2); await wait(700); const id = await ev(H, () => window.tid), n0 = await ev(H, id => __KB.actors.find(a => a.id === id).hp, id);
+  await A.mouse.move(480, 270); for (let i = 0; i < 4; i++) { await ev(A, () => { __KB.player.pitch = -.12; __KB.player.yaw = -Math.PI / 2; }); await A.mouse.down(); await wait(60); await A.mouse.up(); await wait(850); } await wait(300); const kill = await Promise.all(all.map(p => ev(p, id => { const a = __KB.actors.find(q => q.id === id); return { alive: a.alive, hp: a.hp, fell: a.h.fall }; }, id))); check('a friend\'s shots hit on every machine', kill.every(k => !k.alive && k.fell > 0), `hp ${n0} -> ${kill.map(k => k.hp)}`);
+  await put(B, 22, 13.2, -1.2); await wait(300); await B.screenshot({ path: 'test/shots/lan_friend.png' });
+  // arrest and squad orders from a client
+  await ev(H, () => { const r = __KB.actors.filter(a => a.team === 'red' && a.alive)[0]; r.pos = { x: 26, z: 12.5 }; r.surrendered = true; r.fake = false; r.stop(); window.tid = r.id; }); await put(B, 24.8, 12.5, -Math.PI / 2); await wait(600); await tap(B, 'KeyF', 1500); await wait(300); const c = await ev(H, () => window.tid); check('a friend can arrest', (await Promise.all(all.map(p => ev(p, id => __KB.actors.find(q => q.id === id).cuffed, c)))).every(Boolean)); await tap(B, 'Digit6'); await wait(200); check('a friend can order the squad', await ev(H, () => __KB.team().every(a => a.order.k === 'hold')));
+  // hurt, takeover, spectate
+  await ev(H, id => { __KB.hurtPlayer(35, null, __KB.players.find(p => p.id === id)); }, me); await wait(300); check('damage reaches the right player', await ev(A, () => __KB.player.hp < 70 && __KB.player.hurt > 0) && await ev(B, () => __KB.player.hp === 100));
+  const sq = await ev(H, () => __KB.team('any').length); await ev(H, id => { const G = __KB, p = () => G.players.find(q => q.id === id); G.hurtPlayer(500, null, p()); }, me); await wait(500); check('a downed friend takes over a squad member', await ev(A, () => __KB.player.alive && __KB.player.hp > 0) && await ev(H, () => __KB.team('any').length) === sq - 1);
+  await ev(H, id => { const G = __KB; while (G.team('any').length) { const a = G.team('any')[0]; a.hurt(999, null, 'body'); } G.hurtPlayer(500, null, G.players.find(q => q.id === id)); }, me); await wait(600); check('with no squad left they watch the team', await ev(A, () => !__KB.player.alive && __KB.live)); await A.screenshot({ path: 'test/shots/lan_watch.png' });
+  // pausing does not stop the others, late joiner waits, leaver is removed
+  const t0 = await ev(B, () => __KB.time); await ev(B, () => __KB.show('pause')); await wait(700); check('the game runs on while someone is in the menu', await ev(B, () => __KB.time) > t0 + .4); await ev(B, () => __KB.show('play'));
+  const L = await join('Late'); check('late joiner waits for the next mission', await ev(L, () => __KB.state === 'lan' && !__KB.live && /under way/.test(document.querySelector('#lanWait').textContent))); await bs.pop().close(); await wait(500); check('leaver removed, mission goes on', await ev(H, () => __KB.net.players.length === 3 && __KB.live));
+  const rate = await ev(B, async () => { const n = __KB.net, o = n.readSnap.bind(n); let c = 0, b = 0; n.readSnap = s => { c++; b += JSON.stringify(s).length; o(s); }; await new Promise(r => setTimeout(r, 1500)); n.readSnap = o; return { hz: c / 1.5, kb: b / 1.5 / 1024 }; }); check('snapshot rate', rate.hz > 10, `${rate.hz.toFixed(0)}/s, ${rate.kb.toFixed(0)} KB/s per player`);
+  await ev(H, () => __KB.finish(true, 'All three workers are out.')); await Promise.all(all.map(p => p.waitForFunction('__KB.state==="end"', { timeout: 8000 }))); check('everyone gets the debrief', true);
+  await H.click('#again'); await A.click('#again'); await wait(200); check('back to planning and lobby', await ev(H, () => __KB.state === 'plan') && await ev(A, () => __KB.state === 'lan')); await ev(H, () => { __KB.mode = 'defuse'; }); await H.click('#start'); await A.waitForFunction('__KB.live&&__KB.bomb&&__KB.player.alive', { timeout: 15000 }); await wait(500); const bp = await Promise.all(all.map(p => ev(p, () => __KB.bomb.pos.x + __KB.bomb.pos.z))); check('second mission starts, same bomb for all', bp[0] === bp[1] && bp[1] === bp[2]);
+  await bs[0].close(); bs.shift(); await A.waitForFunction('__KB.state==="lan"&&!__KB.net', { timeout: 8000 }); check('host leaving returns friends to the lobby', /host/i.test(await ev(A, () => document.querySelector('#lanMsg').textContent)));
+} catch (e) { check('crashed', false, e.stack.slice(0, 600)); }
+check('no page errors', !errs.length, [...new Set(errs)].slice(0, 5).join('\n')); await Promise.all(bs.map(b => b.close().catch(() => {}))); srv.kill(); console.log(bad ? `FAILED ${bad}` : 'PASS lan'); process.exit(bad ? 1 : 0);
