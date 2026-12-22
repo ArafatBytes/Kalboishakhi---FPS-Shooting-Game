@@ -12,6 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = 
 
 // ---------------------------------------------------------------- materials
 // Lighting: the baked room light as soft fill, plus the two strongest lamps at the character's position as real directional lights.
+export const SKY = { rain: true }; // the menu's rain switch: dry clothes when off
 export const newLight = () => ({ uKd: { value: [V(0, 1, 0), V(0, 1, 0)] }, uKc: { value: [V(), V()] }, uWet: { value: 0 }, uFill: { value: 1 } });
 const PACKED = `{ float gls=texture2D(normalMap,vNormalMapUv).b; roughnessFactor=mix(uRo.x,uRo.y,gls); }`;
 
@@ -59,7 +60,7 @@ export function lightHere(L, x, y, z, light, brown = 1) {
     const d = light.uKd.value[n], c = light.uKc.value[n]; if (!q) { c.multiplyScalar(.6); return; }
     d.lerp(_a.set(q.s.x - x, Math.max(.2, q.s.y - y), q.s.z - z).normalize(), .5).normalize(); c.lerp(_a.set(q.s.c[0], q.s.c[1], q.s.c[2]).multiplyScalar(q.k * 1.12), .5); tot += q.k;
   });
-  const inside = L.inside(x, z, y - 1.3); light.uWet.value += ((inside ? 0 : 1) - light.uWet.value) * .08; return clamp(.05 + tot * .75, .05, .95);
+  const inside = L.inside(x, z, y - 1.3); light.uWet.value += ((inside || !SKY.rain ? 0 : 1) - light.uWet.value) * .08; return clamp(.05 + tot * .75, .05, .95);
 }
 const _a = V(), _b = V(), _c = V(), _d = V(), _q = Q(), _r = Q();
 

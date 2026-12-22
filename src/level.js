@@ -51,9 +51,16 @@ export class Level {
       }
       seg(c, end, 0, H);
     }
-    this.storeys(); MAP.furnish.call(this); if (MAP.power) this.placeBreaker(MAP.power); this.radio = MAP.radio ? { y: 0, ...MAP.radio } : this.placeRadio(MAP.siege.room);
+    this.storeys(); MAP.furnish.call(this); this.lakeEdges(); if (MAP.power) this.placeBreaker(MAP.power); this.radio = MAP.radio ? { y: 0, ...MAP.radio } : this.placeRadio(MAP.siege.room);
     const Y = YARD, F = MAP.fences || 'wnse', X1 = MAP.wallTo || Y.x1; // compound wall
     for (const [k, b] of [['n', [Y.x0, Y.z0, X1, Y.z0 + .4]], ['s', [Y.x0, Y.z1 - .4, X1, Y.z1]], ['w', [Y.x0, Y.z0, Y.x0 + .4, Y.z1]], ['e', [Y.x1 - .4, Y.z0, Y.x1, Y.z1]]]) if (F.includes(k)) this.wallPieces.push({ b: this.box(b[0], 0, b[1], b[2], 2.8, b[3], 'brick', 90), a: 'Y', out: 0 });
+  }
+  // Lakes stop people, not bullets: each one is filled with thin invisible strips, except where a bridge crosses.
+  lakeEdges() {
+    const B = MAP.bridges || [];
+    for (const L of MAP.lakes || []) { const z0 = Math.min(...L.map(p => p[1])), z1 = Math.max(...L.map(p => p[1]));
+      for (let z = z0; z < z1; z += .5) { const zc = z + .25, xs = []; for (let i = 0; i < L.length; i++) { const [ax, az] = L[i], [bx, bz] = L[(i + 1) % L.length]; if ((az <= zc) !== (bz <= zc)) xs.push(ax + (zc - az) / (bz - az) * (bx - ax)); } xs.sort((p, q) => p - q);
+        for (let i = 0; i + 1 < xs.length; i += 2) { let runs = [[xs[i] + .15, xs[i + 1] - .15]]; for (const b of B) if (zc > b[1] && zc < b[3]) runs = runs.flatMap(([p, q]) => q <= b[0] || p >= b[2] ? [[p, q]] : [[p, b[0]], [b[2], q]].filter(([u, v]) => v - u > .05)); for (const [p, q] of runs) if (q > p) this.box(p, -1.4, z, q, 1.1, z + .5, 'metal', 1, { rail: true, prop: true }); } } }
   }
   // A small table for the police radio, against any free wall of the room.
   placeRadio(id) {

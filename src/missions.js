@@ -26,8 +26,8 @@ export const OPS = [
   { id: 'op13', map: 'launch', mode: 'siege', name: 'Signal Room', bn: 'সংকেত কক্ষ', brief: 'Hold the port’s signal room until the coast guard answers.', entry: 'tw', blue: 'tn' },
   { id: 'op14', map: 'lane', mode: 'bombs', name: 'Powder House', bn: 'বারুদ ঘর', brief: 'Three home-made bombs, somewhere in the lane. The workshop still has the lights on.', entry: 'no', blue: 'ea' },
   { id: 'op15', map: 'bank', mode: 'capture', name: 'Inside Man', bn: 'ঘরের শত্রু', brief: 'The robbery was planned from the managing director’s suite. Its planner is still up there.', entry: 'ga', blue: 'lo' },
-  { id: 'op17', map: 'iut', mode: 'extract', name: 'Exam Night', bn: 'পরীক্ষার রাত', brief: 'Armed men came through the north gate during the storm. Three students and a teacher are still somewhere on campus.', entry: 'gate', blue: 'north' },
-  { id: 'op18', map: 'iut', mode: 'evidence', name: 'Question Paper', bn: 'প্রশ্নপত্র', brief: 'A gang is stealing the exam papers to sell. The proof is in the academic building and the admin offices, and they will burn it.', entry: 'north', blue: 'admin' },
-  { id: 'op19', map: 'iut', mode: 'siege', name: 'Red Heaven', bn: 'লাল স্বর্গ', brief: 'The campus radio in the admin building is the only line out. Hold it until the storm lets the reinforcements through.', entry: 'admin', blue: 'gate', dark: true },
+  { id: 'op17', map: 'iut', mode: 'extract', name: 'Exam Night', bn: 'পরীক্ষার রাত', brief: 'Armed men came through the north gate during the storm. Three students and a teacher are still somewhere on campus.', entry: 'gate', blue: 'acad' },
+  { id: 'op18', map: 'iut', mode: 'evidence', name: 'Question Paper', bn: 'প্রশ্নপত্র', brief: 'A gang is stealing the exam papers to sell. The proof is in the academic building and the admin offices, and they will burn it.', entry: 'acad', blue: 'west' },
+  { id: 'op19', map: 'iut', mode: 'siege', name: 'Red Heaven', bn: 'লাল স্বর্গ', brief: 'The campus radio in the admin building is the only line out. Hold it until the storm lets the reinforcements through.', entry: 'west', blue: 'gate', dark: true },
   { id: 'op16', map: 'mill', mode: 'sweep', name: 'Kalboishakhi', bn: 'কালবৈশাখী', brief: 'Everyone who is left has gathered at the mill for one last night. End it.', entry: 'south', blue: 'godown', dark: true },
 ];
