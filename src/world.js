@@ -8,6 +8,7 @@ import { clutter } from './clutter.js';
 
 const I4 = () => new THREE.Matrix4();
 export const U = { uLM: { value: null }, uLD: { value: null }, uR: { value: new THREE.Vector4() }, uBk: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }, uBh: { value: new Float32Array(14) }, uFlash: { value: 0 }, uNV: { value: 0 }, uT: { value: 0 }, uS0: { value: null }, uS1: { value: null }, uSM: { value: [I4(), I4()] }, uSP: { value: [new THREE.Vector4(), new THREE.Vector4()] } };
+export const UV = { brick: .5, redb: 1, pave: .8, lawn: .3, asphalt: .28, track: .28 }; // texture repeats per metre where it differs
 const f1 = v => (Math.round(v * 100) / 100).toFixed(2);
 // GLSL test for "under one of the roofs". The roof list is a uniform, so changing maps needs no new shaders.
 export const INS = `uniform vec4 uBk[14]; uniform float uBh[14]; bool ins(vec3 p,float e){ for(int i=0;i<14;i++){ if(uBh[i]<=0.) break; vec4 b=uBk[i]; if(p.y<uBh[i]&&p.x>b.x-e&&p.x<b.z+e&&p.z>b.y-e&&p.z<b.w+e) return true; } return false; }`;
@@ -99,7 +100,7 @@ export function makeMats() {
   const CLEAN = { over: X.t_beige_c, overAt: 'float k=smoothstep(.46,.58,a+(smoothstep(0.,1.,ly)-1.)*.16-smoothstep(2.6,3.6,ly)*.12)*.94; diffuseColor.rgb*=.94;', overTint: 'diffuse*1.12', vary: 1 }, MOSS = { over: X.t_moss_c, overAt: 'float k=smoothstep(.5,.74,a+smoothstep(2.2,0.,vWP.y)*.34+smoothstep(2.6,3.5,ly)*.16)*.92;', overTint: 'diffuse*1.05', vary: 1 }, V = { vary: 1 };
   return { T, plaster: P('plaster', { color: 0xe6dcc0 }, { dado: '.23,.5,.46', ...CLEAN }), beige: P('beige', { color: 0xd9d6c6 }, { dado: '.36,.5,.66', ...V }), paint: P('paint', { color: 0xc9d2c0 }, { dado: '.5,.62,.6', ...V }), block: P('block', { color: 0xb9b6ad }), walltile: P('walltile'), brick: P('brick'), extp: P('beige', { color: 0xc9a98a }, MOSS), exta: P('beige', { color: 0xc2b795 }, MOSS),
     concrete: P('floor', {}, { gloss: '.42', shine: '.34', ...V }), deck: P('floor', { color: 0x9a968c }, { puddle: 1, ...V }), stair: P('floor', { color: 0xb9b2a4 }), cloth2: tint(0x3d6a5a), glass2: S({}, { color: 0xa9c4c4, transparent: true, opacity: .22, roughness: .06, envMapIntensity: 1.4, depthWrite: false }), tile: P('tile', {}, { gloss: '.35', shine: '.62' }), lino: P('lino', { color: 0xb3aaa0 }, { gloss: '.5', ...V }), roof: P('roof'), mud: P('mud', {}, { puddle: 1, ...V }), water: S({}, { color: 0x0d1a1c, roughness: .07, envMapIntensity: 1.6 }, { water: 1 }), hull: P('metal', { color: 0xd4d7cf }, { dado: '.28,.42,.5' }), hullred: P('metal', { color: 0x7d2a20 }), office: P('beige', { color: 0xe4e4dc }, { dado: '.62,.6,.5', ...V }), marble: S({ map: marble() }, { roughness: .34, envMapIntensity: .9 }, { gloss: '.45', shine: '.85' }), ceilw: P(X.t_ceilp_c ? 'ceilp' : 'beige', { color: 0xdcdad0 }, V), ceilm: P('metal', { color: 0xc3c6bd }), track: P('track', {}, { puddle: 1 }), asphalt: P('asphalt', {}, { puddle: 1, ...V }), wood: P('wood', { color: 0xc9a27c }), plank: P('plank'), ceil: P(X.t_ceilp_c ? 'ceilp' : 'plaster', { color: 0xc9c4b4 }, V),
-    metal: P('iron', { color: 0x9da39d }), loom: P('green'), dark: P('iron', { color: 0x4a4c4e }), red: P('iron', { color: 0xc4513a }), blue: P('iron', { color: 0x5f93b0 }), yellow: P('iron', { color: 0xe0a83a }), shutter: P('shutter'),
+    metal: P('iron', { color: 0x9da39d }), loom: P('green'), dark: P('iron', { color: 0x4a4c4e }), red: P('iron', { color: 0xc4513a }), blue: P('iron', { color: 0x5f93b0 }), yellow: P('iron', { color: 0xe0a83a }), shutter: P('shutter'), redb: P(X.t_redb_c ? 'redb' : 'brick', { color: 0xfff2ea }), carpet: S(T.cloth, { color: 0x3f1a1c, roughness: 1, envMapIntensity: .12 }), carpet2: S(T.cloth, { color: 0x5e4630, roughness: 1, envMapIntensity: .12 }), lawn: P(X.t_lawn_c ? 'lawn' : 'mud', { color: 0xb8bcae }, V), pave: P(X.t_pave_c ? 'pave' : 'tile', {}, { puddle: 1, gloss: '.3' }), bark: P(X.t_bark_c ? 'bark' : 'wood'),
     sack: S(T.sack, { roughness: 1 }), paper: tint(0xcfc4a4), sheet: tint(0x7d8f9a), cloth: tint(0x7a4f3c), dyeR: S({}, { color: 0x7a1626, roughness: .06, envMapIntensity: 1.2 }), dyeB: S({}, { color: 0x123a72, roughness: .06, envMapIntensity: 1.2 }), door: P('plank', { color: 0x9fb8b0 }), white: S({}, { color: 0xd8dcd8, roughness: .18, envMapIntensity: 1 }), chrome: S({}, { color: 0xb8bcc0, roughness: .22, metalness: 1, envMapIntensity: 1.2 }) };
 }
 // Pale polished marble in 60 cm slabs.
@@ -175,7 +176,7 @@ function signs(root, L) {
   for (const d of L.doors) { const v = d.axis === 'V', y = d.y + 1.72; for (const e of [-1, 1]) { const a = L.roomAt(d.x + (v ? e * .6 : 0), d.z + (v ? 0 : e * .6), d.y), o = L.roomAt(d.x - (v ? e * .6 : 0), d.z - (v ? 0 : e * .6), d.y), n = a && !a.open && !a.stair && a.bn; if (!n || !(d.ext || o?.hall)) continue; const g = DOOR_W / 2 + .42; put(n, d.x + (v ? -e * .132 : g), y, d.z + (v ? g : -e * .132), v ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : e > 0 ? Math.PI : 0, .62, .2, { bg: '#e9e1c6', fg: '#1b2f38', plain: true }); } }
 }
 export function buildWorld(scene, L, M) {
-  mapUniforms();
+  mapUniforms(); MATS = M;
   const root = new THREE.Group(); scene.add(root); const B = new Builder(), r = L.rand;
   // walls: every room gets its own finish, every building its own facade
   const at = (x, z, f) => L.roomAt(x, z, f * SH), house = q => BUILDINGS.find(b => q.x0 >= b.x0 && q.x1 <= b.x1 && q.z0 >= b.z0 && q.z1 <= b.z1), inner = q => !q ? null : q.wet ? 'walltile' : house(q).wall, FAC = Object.fromEntries(BUILDINGS.map(b => [b.id, b.fac])), cuts = [...new Set(ROOMS.flatMap(q => [q.x0, q.x1]))], cutz = [...new Set(ROOMS.flatMap(q => [q.z0, q.z1]))];
@@ -183,7 +184,7 @@ export function buildWorld(scene, L, M) {
     if (a === 'P') { B.box(BUILDINGS.find(k => (b.x0 + b.x1) / 2 > k.x0 - .3 && (b.x0 + b.x1) / 2 < k.x1 + .3 && (b.z0 + b.z1) / 2 > k.z0 - .3 && (b.z0 + b.z1) / 2 < k.z1 + .3)?.fac || 'exta', (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, 0, .42); B.box('concrete', (b.x0 + b.x1) / 2, b.y1 + .03, (b.z0 + b.z1) / 2, b.x1 - b.x0 + .1, .07, b.z1 - b.z0 + .1, 0, .5); continue; }
     if (a === 'Y') { B.box('brick', (b.x0 + b.x1) / 2, b.y1 / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1, b.z1 - b.z0, 0, .45); B.box('roof', (b.x0 + b.x1) / 2, b.y1 + .03, (b.z0 + b.z1) / 2, b.x1 - b.x0 + .1, .06, b.z1 - b.z0 + .1, 0, .5); continue; }
     const hz = a === 'H', s0 = hz ? b.x0 : b.z0, s1 = hz ? b.x1 : b.z1, f = hz ? (b.z0 + b.z1) / 2 : (b.x0 + b.x1) / 2, cs = [s0, ...(hz ? cuts : cutz).filter(c => c > s0 + .02 && c < s1 - .02).sort((p, q) => p - q), s1], h = b.y1 - b.y0, y = (b.y0 + b.y1) / 2;
-    for (let i = 0; i + 1 < cs.length; i++) for (const sd of [-1, 1]) { const m = (cs[i] + cs[i + 1]) / 2, l = cs[i + 1] - cs[i], px = hz ? m : f + sd * .4, pz = hz ? f + sd * .4 : m, q0 = at(px, pz, fl), q = q0 && !q0.open ? q0 : null, bl = BUILDINGS.find(k => (hz ? m : f) > k.x0 - .3 && (hz ? m : f) < k.x1 + .3 && (hz ? f : m) > k.z0 - .3 && (hz ? f : m) < k.z1 + .3), mt = inner(q) || L.inside(px, pz, fl * SH + 1) && (bl?.wall || 'plaster') || FAC[bl?.id] || 'brick', uv = mt === 'brick' ? .5 : mt === 'walltile' ? .7 : .42; if (hz) B.box(mt, m, y, f + sd * .06, l, h, .12, 0, uv); else B.box(mt, f + sd * .06, y, m, .12, h, l, 0, uv); }
+    for (let i = 0; i + 1 < cs.length; i++) for (const sd of [-1, 1]) { const m = (cs[i] + cs[i + 1]) / 2, l = cs[i + 1] - cs[i], px = hz ? m : f + sd * .4, pz = hz ? f + sd * .4 : m, q0 = at(px, pz, fl), q = q0 && !q0.open ? q0 : null, bl = BUILDINGS.find(k => (hz ? m : f) > k.x0 - .3 && (hz ? m : f) < k.x1 + .3 && (hz ? f : m) > k.z0 - .3 && (hz ? f : m) < k.z1 + .3), mt = inner(q) || L.inside(px, pz, fl * SH + 1) && (bl?.wall || 'plaster') || FAC[bl?.id] || 'brick', uv = UV[mt] || (mt === 'walltile' ? .7 : .42); if (hz) B.box(mt, m, y, f + sd * .06, l, h, .12, 0, uv); else B.box(mt, f + sd * .06, y, m, .12, h, l, 0, uv); }
   }
   const wellOf = q => ({ x0: q.x0, x1: q.x1, z0: q.h0, z1: q.h1 }), holes = f => STAIRS.filter(q => q.fl.includes(f)).map(wellOf);
   for (const q of ROOMS) {
@@ -207,8 +208,9 @@ export function buildWorld(scene, L, M) {
   for (const { s: t, f } of L.rails) { const y = f * SH, z0 = t.q, z1 = t.q - t.end * t.run; for (const [x, a, b] of [[t.mx - .1, 0, SH / 2], [t.mx + .1, SH, SH / 2]]) { for (const h of [.9, .5]) bar(x, y + a + h, z0, y + b + h, z1, h > .6 ? .024 : .013, h > .6 ? 'red' : 'dark'); for (let i = 0; i <= 10; i++) { const k = i / 10; B.cyl('dark', x, y + a + (b - a) * k + .45, z0 + (z1 - z0) * k, .011, .9, 'y', 6); } }
     if (f + 1 === t.top) { const yy = y + SH; for (const h of [.95, .5, .1]) B.cyl(h > .9 ? 'red' : 'dark', (t.x0 + t.mx) / 2, yy + h, t.q, h > .9 ? .024 : .014, t.mx - t.x0 - .05, 'x', 8); for (let x = t.x0 + .25; x < t.mx; x += .28) B.cyl('dark', x, yy + .48, t.q, .011, .95, 'y', 6); } }
   if (MAP.water) { const cx = (YARD.x0 + YARD.x1) / 2, x1 = MAP.wallTo; B.box(MAP.ground, (YARD.x0 + x1) / 2, -.1, (YARD.z0 + YARD.z1) / 2, x1 - YARD.x0 + .4, .1, YARD.z1 - YARD.z0, 0, .28); const w = new THREE.Mesh(new THREE.PlaneGeometry(190, 220).rotateX(-Math.PI / 2), M.water); w.position.set(x1 + 95, -1.15, (YARD.z0 + YARD.z1) / 2); w.receiveShadow = true; root.add(w); void cx; }
-  else B.box(MAP.ground || 'mud', (YARD.x0 + YARD.x1) / 2, -.1, (YARD.z0 + YARD.z1) / 2, YARD.x1 - YARD.x0, .1, YARD.z1 - YARD.z0, 0, MAP.ground === 'asphalt' ? .28 : .22);
-  for (const [x0, z0, x1, z1, m, y = 0] of MAP.patches || []) B.box(m, (x0 + x1) / 2, -.095 + (m === 'track' ? .001 : .003) + y, (z0 + z1) / 2, x1 - x0, .1, z1 - z0, 0, .28);
+  else { const g = MAP.ground || 'mud', P = (MAP.ponds || []).map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 })); for (const c of carve({ ...YARD }, P)) B.box(g, (c.x0 + c.x1) / 2, -.1, (c.z0 + c.z1) / 2, c.x1 - c.x0, .1, c.z1 - c.z0, 0, UV[g] || .22); if (P.length) ponds(root, B, P); }
+  for (const [x0, z0, x1, z1, m, y = 0] of MAP.patches || []) B.box(m, (x0 + x1) / 2, -.095 + (m === 'track' ? .001 : .003) + y, (z0 + z1) / 2, x1 - x0, .1, z1 - z0, 0, UV[m] || .28);
+  if (MAP.trees) trees(root, M, L);
   MAP.decor?.(B, r, L);
   if (MAP.skyline) { // neighbouring houses beyond the wall, a few windows still lit
     const lit2 = new THREE.MeshBasicMaterial({ color: 0x7a5a2c }), G = new THREE.PlaneGeometry(1, 1), sp = [], W = YARD.x1 - YARD.x0, D = YARD.z1 - YARD.z0; for (const [n, l, f] of [['n', W, (t, w, d) => [YARD.x0 + t, YARD.z0 - d / 2 - .1, w, d, 0, 1]], ['s', W, (t, w, d) => [YARD.x0 + t, YARD.z1 + d / 2 + .1, w, d, 0, -1]], ['w', D, (t, w, d) => [YARD.x0 - d / 2 - .1, YARD.z0 + t, d, w, 1, 0]], ['e', D, (t, w, d) => [YARD.x1 + d / 2 + .1, YARD.z0 + t, d, w, -1, 0]]]) { void n; let t = 0; while (t < l) { const w = 7 + r() * 7, d = 7, h = 7 + Math.floor(r() * 5) * 3.3, [x, z, a, c, nx, nz] = f(t + w / 2, w - .3, d); B.box(['extp', 'exta', 'brick', 'concrete'][r() * 4 | 0], x, h / 2, z, a, h, c, 0, .3); B.box('dark', x, h + .3, z, a + .2, .12, c + .2); for (let y = 1.8; y < h - 1; y += 3.3) for (let u = -w / 2 + 1.4; u < w / 2 - 1; u += 2.4) { const px = nx ? x + nx * (a / 2 + .02) : x + u, pz = nz ? z + nz * (c / 2 + .02) : z + u; if (r() < .2 && y > 3) sp.push([px, y, pz, nx ? nx * Math.PI / 2 : nz > 0 ? 0 : Math.PI]); else B.box('dark', px, y, pz, nx ? .04 : 1.05, 1.25, nx ? 1.05 : .04); } t += w; } }
@@ -257,6 +259,47 @@ export function buildWorld(scene, L, M) {
   };
 }
 
+// A lake made of overlapping rectangles: dark water a little below the ground, a muddy bed, and a brick edge wherever it meets land.
+function ponds(root, B, P) {
+  const inP = (x, z) => P.some(p => x > p.x0 - .01 && x < p.x1 + .01 && z > p.z0 - .01 && z < p.z1 + .01), W = -.5;
+  for (const p of P) { const w = new THREE.Mesh(new THREE.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0).rotateX(-Math.PI / 2), MATS.water); w.position.set((p.x0 + p.x1) / 2, W, (p.z0 + p.z1) / 2); w.receiveShadow = true; root.add(w); B.box('mud', (p.x0 + p.x1) / 2, -1.6, (p.z0 + p.z1) / 2, p.x1 - p.x0, .2, p.z1 - p.z0, 0, .2); }
+  for (const p of P) for (const [a, c, lo, hi, o] of [['H', p.z0, p.x0, p.x1, -1], ['H', p.z1, p.x0, p.x1, 1], ['V', p.x0, p.z0, p.z1, -1], ['V', p.x1, p.z0, p.z1, 1]]) {
+    let s0 = null; const put = (s, e) => { const m = (s + e) / 2, l = e - s; if (l < .05) return; if (a === 'H') { B.box('redb', m, -.78, c - o * .12, l + .24, 1.6, .24, 0, 1); B.box('concrete', m, .02, c - o * .1, l + .3, .1, .4, 0, .5); } else { B.box('redb', c - o * .12, -.78, m, .24, 1.6, l + .24, 0, 1); B.box('concrete', c - o * .1, .02, m, .4, .1, l + .3, 0, .5); } };
+    for (let t = lo; t <= hi + 1e-6; t += .25) { const x = a === 'H' ? t : c + o * .2, z = a === 'H' ? c + o * .2 : t, land = !inP(x, z); if (land && s0 === null) s0 = t; if ((!land || t + .25 > hi + 1e-6) && s0 !== null) { put(s0, land ? Math.min(hi, t + .25) : t); s0 = null; } }
+  }
+}
+// Rain trees, mahogany and small flowering trees: bark trunks and limbs with clusters of scanned leaves, instanced, swaying in the storm.
+let MATS = null;
+function trees(root, M, L) {
+  const X = A.tex; if (!X.t_leaf_c) return; let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const leaf = lit(new THREE.MeshStandardMaterial({ map: X.t_leaf_c, normalMap: X.t_leaf_n, alphaTest: .45, side: THREE.DoubleSide, roughness: .62, metalness: 0, envMap: A.env, envMapIntensity: .5 }));
+  const sway = (m, k) => { const f = m.onBeforeCompile; m.onBeforeCompile = q => { f(q); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+vec2 tw=instanceMatrix[3].xz;
+#else
+vec2 tw=vec2(0.);
+#endif
+float hh=max(0.,position.y-1.5),gu=sin(uT*.7+tw.x*.13)*.5+.5; transformed.x+=hh*hh*${k}*(sin(uT*1.9+tw.x*.4+position.y*.3)*.6+gu*1.4+.6); transformed.z+=hh*hh*${k}*.5*sin(uT*2.3+tw.y*.3+position.x);`); }; m.customProgramCacheKey = () => 'tree' + k; };
+  sway(leaf, '.0042'); const bark = M.bark.clone(); bark.onBeforeCompile = M.bark.onBeforeCompile; sway(bark, '.0024');
+  const KIND = [{ h: 9.5, r: 6.2, d: 2.8, n: 420, t: .36, sz: 1.9 }, { h: 12, r: 3.4, d: 5.5, n: 330, t: .3, sz: 1.6 }, { h: 6, r: 3, d: 2.2, n: 190, t: .2, sz: 1.3 }];
+  const make = (k, v) => { // one tree model per kind and variant
+    const K = KIND[k], br = [], lf = [], limb = (x0, y0, z0, x1, y1, z1, r0, r1) => { const l = Math.hypot(x1 - x0, y1 - y0, z1 - z0), g = new THREE.CylinderGeometry(r1, r0, l, 9, 3); g.translate(0, l / 2, 0); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize()); g.applyQuaternion(q); g.translate(x0, y0, z0); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * r0 * 6, u.getY(i) * l * .7); br.push(g); };
+    const fork = K.h * (k === 1 ? .55 : .38), lean = (R() - .5) * .5; limb(0, -.2, 0, lean * .3, fork, 0, K.t * 1.25, K.t * .85); const tips = [];
+    for (let i = 0, n = k === 1 ? 4 : 5; i < n; i++) { const a = i / n * 6.28 + R(), sp = K.r * (k === 1 ? .45 : .72) * (.7 + R() * .4), x = Math.cos(a) * sp, z = Math.sin(a) * sp, y = K.h - K.d * .45 + (R() - .5) * K.d * .5; limb(lean * .3, fork - .2, 0, x, y, z, K.t * .62, K.t * .22); tips.push([x, y, z]); for (let j = 0; j < 2; j++) { const b = a + (R() - .5) * 1.6, u = x + Math.cos(b) * K.r * .35, w = z + Math.sin(b) * K.r * .35; limb(x * .6, fork + (y - fork) * .6, z * .6, u, y + K.d * .2 * R(), w, K.t * .3, K.t * .08); tips.push([u, y, w]); } }
+    for (let i = 0; i < K.n; i++) { // leaf cards on a squashed dome around the limb tips
+      const t = tips[R() * tips.length | 0], a = R() * 6.28, rr = Math.sqrt(R()) * K.r * .48, x = t[0] + Math.cos(a) * rr, z = t[2] + Math.sin(a) * rr, d = Math.hypot(x, z) / K.r, y = Math.min(K.h + K.d * .25, t[1] + (R() - .3) * K.d * .7 - d * d * K.d * .3);
+      const g = new THREE.PlaneGeometry(K.sz, K.sz * .5), h = R() < .5 ? 0 : .5, u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setX(j, u.getX(j) * .5 + h); g.translate(0, K.sz * .2, 0);
+      g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.9 + R() * 1.4, Math.atan2(x, z) + (R() - .5) * 2, (R() - .5) * .8))); g.translate(x, y, z);
+      const n = g.attributes.normal, p = g.attributes.position; for (let j = 0; j < n.count; j++) { const q = new THREE.Vector3(p.getX(j), p.getY(j) - (K.h - K.d * .4), p.getZ(j)).normalize(); n.setXYZ(j, q.x, q.y * .8 + .35, q.z); } // canopy normals: lit like a ball, not like flat cards
+      lf.push(g); }
+    return { b: mergeGeometries(br), l: mergeGeometries(lf) };
+  };
+  const V = [0, 1, 2].map(k => [0, 1].map(v => make(k, v))), by = {};
+  for (const [x, z, k, t] of MAP.trees) { const v = (x * 7 + z * 3 | 0) % 2; (by[t * 2 + v] ||= []).push(new THREE.Matrix4().compose(new THREE.Vector3(x, -.05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (x * 13.7 + z * 5.1) % 6.28, 0)), new THREE.Vector3(k, k * (.92 + (x * 3.1 % 1) * .16), k))); }
+  for (const i in by) { const g = V[i >> 1][i & 1]; for (const [geo, m] of [[g.b, bark], [g.l, leaf]]) { const q = new THREE.InstancedMesh(geo, m, by[i].length); by[i].forEach((t, j) => q.setMatrixAt(j, t)); q.castShadow = q.receiveShadow = true; q.computeBoundingSphere(); root.add(q); } }
+  // fallen leaves and roots' shade under each tree
+  void L;
+}
 // weather: rain streaks that never render inside the building, plus sky
 export function makeRain(scene) {
   const n = 3800, p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 14, z = Math.random() * 40; for (let k = 0; k < 2; k++) { p.set([x, y, z], i * 6 + k * 3); e[i * 2 + k] = k; } }

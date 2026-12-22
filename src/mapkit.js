@@ -8,7 +8,7 @@ export const L = (x, z, r = 8, i = 1, c = [1, .84, .6]) => ({ x, z, r, i, c, f: 
 export const U = (f, x, z, r, i, c) => ({ ...L(x, z, r, i, c), f }), Y = (x, z, i = .5) => ({ ...L(x, z, 13, i, [1, .6, .28]), yard: true });
 export const stairLamps = S => [...S.flatMap(s => Array.from({ length: s.top + 1 }, (_, f) => U(f, s.mx, s.end > 0 ? s.z1 - .8 : s.z0 + .8, 5.5, .62, [1, .78, .5]))), ...S.flatMap(s => s.fl.map(f => ({ ...U(f, s.mx, s.end > 0 ? s.z0 + .32 : s.z1 - .32, 5, .6, [1, .74, .46]), hy: f * SH + 4.1, wall: true })))];
 
-const has = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1, LIGHT = { office: [.95, .97, 1], ward: [.82, .96, 1], toilet: [.78, .95, 1], vault: [.85, 1, .95], engine: [1, .7, .4], bunk: [1, .68, .4], cabin: [1, .76, .5], shop: [1, .86, .6], control: [.6, .85, 1] };
+const has = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1, LIGHT = { office: [.95, .97, 1], ward: [.82, .96, 1], toilet: [.78, .95, 1], vault: [.85, 1, .95], engine: [1, .7, .4], bunk: [1, .68, .4], cabin: [1, .76, .5], shop: [1, .86, .6], control: [.6, .85, 1], class: [.94, .97, 1], lab: [.9, .96, 1], library: [1, .9, .7], prayer: [1, .92, .74] };
 /* plan({ stairs, rooms, doors, out, lamps })
    rooms: [id, name, Bangla, type, x0, z0, x1, z1, floor, options]. type 'void' = the open upper part of a double-height hall, 'deck' = open roof.
    doors: [room, room, where along the shared wall 0..1, 'o' for an opening without a door]

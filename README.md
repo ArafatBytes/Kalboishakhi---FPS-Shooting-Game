@@ -11,8 +11,8 @@ The `.bat` files need [Node.js](https://nodejs.org). They open Chrome or Edge in
 
 ## What is in it
 
-- **Four places:** a jute mill compound, the river launch M.V. Rupali-7 at a ghat, a crossroads in Old Dhaka with four houses and linked roofs, and a bank in Motijheel. All have two or three floors joined by stairs.
-- **Sixteen operations**, each with its own place, story and entry point, or a quick mission with any place and any of eight goals: free hostages, arrest the boss alive, seize evidence before it burns, protect a witness, defuse one bomb or three, clear the area, or hold the radio.
+- **Five places:** a jute mill compound, the river launch M.V. Rupali-7 at a ghat, a crossroads in Old Dhaka with four houses and linked roofs, a bank in Motijheel, and the IUT campus at Board Bazar, Gazipur (red-brick academic and admin buildings, Masjid-e-Zainab by the lake, a residence hall, the cafeteria and the five-pillar gate, under old trees). All have two or three floors joined by stairs. The campus is laid out from public photos and descriptions, not survey drawings, so building positions and interiors are approximate.
+- **Nineteen operations**, each with its own place, story and entry point, or a quick mission with any place and any of eight goals: free hostages, arrest the boss alive, seize evidence before it burns, protect a witness, defuse one bomb or three, clear the area, or hold the radio.
 - **Eight kinds of enemy:**
   - gunman
   - machete man, who runs at you

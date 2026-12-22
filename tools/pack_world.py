@@ -16,7 +16,7 @@ for f in sorted(glob.glob(P + '/*.json')):
         for k, t in j['tex'].get(g, {}).items():
             src = f'{SRC}/{n}/textures/{t}'; jobs.append((src, f'{O}/p_{n}_{i}_{k}.' + ('webp' if k == 'c' else 'jpg'), s if k == 'c' else s // 2 if k == 'o' else s, 80 if k == 'c' else 82))
 for f in glob.glob(T + '/*.jpg'):
-    n, k = os.path.basename(f)[:-4].split('_'); big = n in ('plaster', 'brick', 'floor', 'mud', 'asphalt', 'moss'); jobs.append((f, f'{O}/t_{n}_{k}.' + ('webp' if k == 'c' else 'jpg'), (2048 if big else 1024) if k == 'c' else 1024, 78 if k == 'c' else 80))
+    n, k = os.path.basename(f)[:-4].split('_'); big = n in ('plaster', 'brick', 'floor', 'mud', 'asphalt', 'moss', 'redb', 'lawn'); jobs.append((f, f'{O}/t_{n}_{k}.' + ('webp' if k == 'c' else 'jpg'), (2048 if big else 1024) if k == 'c' else 1024, 78 if k == 'c' else 80))
 def run(j):
     try:
         im = Image.open(j[0])
