@@ -1,0 +1,46 @@
+// The mess that makes a place look lived in: weeds and litter along the walls, posters pasted over posters, manholes in the road.
+// None of it blocks movement or bullets.
+import * as THREE from 'three';
+import { MAP, YARD, ROOMS, BUILDINGS, SH } from './level.js';
+import { A } from './assets.js';
+
+const BN = '"Nirmala UI","Noto Sans Bengali",Vrinda,sans-serif';
+// Eight paste-up posters in one sheet. All names, parties and films are made up.
+const P = [
+  ['#e9e2cf', '#0f5a37', '#b3211c', 'মার্কা আনারস', 'হাজী সোবহান ভাইকে|ভোট দিন', 'আনারস মার্কায় ভোট দিন', 'man'], ['#d8262a', '#ffe14a', '#fff', 'আসিতেছে', 'কালো|বাঘিনী', 'শুভমুক্তি এই ঈদে', 'film'],
+  ['#f2efe6', '#1b3e8f', '#111', 'পড়াতে চাই', 'গণিত ও ইংরেজি|১ম থেকে ১০ম শ্রেণি', 'যোগাযোগ করুন', 'text'], ['#f3d23c', '#7a1010', '#111', 'বাসা ভাড়া', 'দুই রুম, রান্নাঘর|ছোট পরিবার', 'দোতলা, উত্তর পাশ', 'text'],
+  ['#e8e4d8', '#7b1c86', '#111', 'মার্কা ছাতা', 'মোঃ কুদ্দুস মিয়া|সৎ ও যোগ্য প্রার্থী', 'সকলের দোয়াপ্রার্থী', 'man'], ['#1c2c58', '#ffd76a', '#fff', 'বাউল সন্ধ্যা', 'গানের|আসর', 'শুক্রবার, বাদ মাগরিব', 'film'],
+  ['#efece2', '#b3211c', '#222', 'হারানো বিজ্ঞপ্তি', 'একটি ছাগল|কালো রঙের', 'সন্ধান দিলে পুরস্কার', 'text'], ['#dfe7da', '#0d6b3a', '#222', 'কবিরাজ', 'সকল রোগের|চিকিৎসা', 'বিফলে মূল্য ফেরত', 'text']];
+let sheet;
+function posters() {
+  if (sheet) return sheet; const c = document.createElement('canvas'), W = 256, H = 360; c.width = W * 4; c.height = H * 2; const x = c.getContext('2d'); let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+  P.forEach(([bg, a, b, top, mid, low, kind], i) => {
+    x.save(); x.translate(i % 4 * W, (i >> 2) * H); x.beginPath(); x.moveTo(6, 5); for (const [u0, v0, u1, v1] of [[6, 5, W - 6, 5], [W - 6, 5, W - 6, H - 6], [W - 6, H - 6, 6, H - 6], [6, H - 6, 6, 5]]) for (let k = 1; k <= 14; k++) x.lineTo(u0 + (u1 - u0) * k / 14 + (R() - .5) * 5, v0 + (v1 - v0) * k / 14 + (R() - .5) * 5); x.clip(); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; const T = (t, y, f, col) => { x.fillStyle = col; let z = f; x.font = `700 ${z}px ${BN}`; const w = x.measureText(t).width; if (w > W - 34) { z *= (W - 34) / w; x.font = `700 ${z}px ${BN}`; } x.fillText(t, W / 2, y); };
+    if (kind === 'man') { x.fillStyle = a; x.fillRect(0, 0, W, 54); T(top, 28, 32, '#fff'); const g = x.createLinearGradient(0, 70, 0, 215); g.addColorStop(0, '#9fb7c9'); g.addColorStop(1, '#5f7788'); x.fillStyle = g; x.fillRect(58, 66, 140, 150); x.fillStyle = '#e9e9e4'; x.beginPath(); x.ellipse(128, 222, 62, 52, 0, Math.PI, 0); x.fill(); x.fillStyle = '#8a5a3c'; x.beginPath(); x.ellipse(128, 132, 29, 37, 0, 0, 7); x.fill(); x.fillRect(116, 160, 24, 18); x.fillStyle = '#16110e'; x.beginPath(); x.ellipse(128, 108, 31, 21, 0, Math.PI, 0); x.fill(); x.fillRect(113, 146, 30, 6); x.fillStyle = bg; x.fillRect(0, 216, W, H); }
+    else if (kind === 'film') { const g = x.createRadialGradient(128, 130, 10, 128, 150, 190); g.addColorStop(0, a); g.addColorStop(.35, bg); g.addColorStop(1, '#120608'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(8,4,6,.88)'; for (const [q, k] of [[92, 1], [165, .86]]) { x.beginPath(); x.ellipse(q, 118 + (1 - k) * 60, 24 * k, 31 * k, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(q, 216, 48 * k, 68 * k, 0, Math.PI, 0); x.fill(); } T(top, 28, 26, '#fff'); }
+    else { x.strokeStyle = a; x.lineWidth = 5; x.strokeRect(15, 14, W - 30, H - 28); T(top, 58, 44, a); }
+    mid.split('|').forEach((t, k) => T(t, (kind === 'text' ? 142 : 246) + k * 40, kind === 'text' ? 30 : 34, kind === 'text' ? b : kind === 'film' ? a : b)); T(low, H - 32, 22, kind === 'film' ? '#fff' : a);
+    if (kind === 'text') { x.fillStyle = b; for (let k = 0; k < 4; k++) x.fillRect(48 + R() * 10, 226 + k * 22, 120 + R() * 40, 4); }
+    x.globalCompositeOperation = 'multiply'; for (let k = 0; k < 40; k++) { x.fillStyle = `rgba(${90 + R() * 50 | 0},${76 + R() * 36 | 0},50,${.05 + R() * .16})`; const u = R() * W; x.fillRect(u, R() * H * .5, 2 + R() * 9, 60 + R() * 250); } x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 7; k++) if (R() < .62) { const e = R() * 4 | 0, u = e < 2 ? e * W : R() * W, v = e < 2 ? R() * H : (e - 2) * H, r = 14 + R() * 50; x.beginPath(); for (let j = 0; j < 12; j++) { const t = j / 12 * 6.28, d = r * (.5 + R() * .7); x.lineTo(u + Math.cos(t) * d, v + Math.sin(t) * d); } x.fill(); } x.restore();
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return sheet = t;
+}
+let PM; // built once and kept
+export function clutter(root, L, addI, lit) {
+  let s = 77; for (const c of MAP.id || 'x') s = s * 31 + c.charCodeAt(0) | 0; s = Math.abs(s) % 2147483646 + 1; const R = () => (s = s * 16807 % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0], near = (x, z, d, y = 0) => L.doors.some(q => Math.abs(q.y - y) < 1 && Math.hypot(q.x - x, q.z - z) < d);
+  const out = (x, z) => x > YARD.x0 + .3 && x < (MAP.wallTo ?? YARD.x1) - .3 && z > YARD.z0 + .3 && z < YARD.z1 - .3 && !L.inside(x, z, 1), ship = /launch/.test(MAP.id || '');
+  const LITTER = ['can_rusted', 'plastic_bottle_gallon', 'russian_food_cans_01', 'oil_tin', 'cigarette_pack', 'moon_rock_02'];
+  const quads = [], uv = [], nor = [], idx = [], paste = (x, y, z, nx, nz, w, h, k, tilt) => { const n = quads.length / 3, c = Math.cos(tilt), q = Math.sin(tilt); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = (a * c * w - b * q * h) / 2, v = (a * q * w + b * c * h) / 2; quads.push(x + nz * u, y + v, z - nx * u); nor.push(nx, 0, nz); uv.push((k % 4 + (a > 0 ? 1 : 0)) / 4, 1 - ((k >> 2) + (b > 0 ? 0 : 1)) / 2); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (const { b, a, f = 0 } of L.wallPieces) { // both faces of every ground-floor wall
+    if (a === 'P' || f || b.y0 > .2) continue; const hz = a === 'H' || a === 'Y' && b.x1 - b.x0 > b.z1 - b.z0, s0 = hz ? b.x0 : b.z0, s1 = hz ? b.x1 : b.z1, c = hz ? (b.z0 + b.z1) / 2 : (b.x0 + b.x1) / 2, th = hz ? (b.z1 - b.z0) / 2 : (b.x1 - b.x0) / 2, l = s1 - s0, tall = b.y1 - b.y0 > 1.9;
+    for (const sd of [-1, 1]) {
+      const at = (t, d) => hz ? [t, c + sd * (th + d)] : [c + sd * (th + d), t], [mx, mz] = at((s0 + s1) / 2, .4); if (!out(mx, mz)) continue; const wall = BUILDINGS.find(q => mx > q.x0 - 1 && mx < q.x1 + 1 && mz > q.z0 - 1 && mz < q.z1 + 1); if (ship && wall?.fac === 'hull') continue;
+      for (let t = s0 + .3; t < s1 - .2; t += .7 + R() * 1.5) { const [x, z] = at(t, .1 + R() * .22), k = R(); if (near(x, z, 1.1)) continue; if (k < .24) addI('fern_02', x, -.13, z, R() * 6.3, .16 + R() * .2); else if (k < .44) addI('shrub_sorrel_01', x, -.05, z, R() * 6.3, .9 + R() * 1.2); else if (k < .66) addI(pick(LITTER), x, -.05, z, R() * 6.3, .8 + R() * .5); else if (k < .7) addI('dry_branches_medium_01', x, -.05, z, R() * 6.3, .4 + R() * .3); }
+      if (tall && l > 2.4 && R() < (ship ? .4 : .75)) { const k0 = R() * 8 | 0, rows = R() < .4 ? 2 : 1; let t = s0 + .4 + R() * Math.max(0, l - 3.4), n = 2 + (R() * 6 | 0); for (let i = 0; i < n && t < s1 - .5; i++, t += .47 + R() * .06) for (let j = 0; j < rows; j++) { const [x, z] = at(t, .012 + i * .0006 + j * .0003); if (near(x, z, 1) || R() < .1 || L.windows.some(q => q.y < 1 && Math.abs(q.x - x) < 1.05 && Math.abs(q.z - z) < 1.05)) continue; paste(x, 1.2 + j * .66 + (R() - .5) * .05, z, hz ? 0 : sd, hz ? sd : 0, .45, .63, R() < .72 ? k0 : R() * 8 | 0, (R() - .5) * .09); } }
+    }
+  }
+  for (let i = 0; i < 260; i++) { const x = YARD.x0 + R() * (YARD.x1 - YARD.x0), z = YARD.z0 + R() * (YARD.z1 - YARD.z0); if (out(x, z) && L.free(x, z, 0)) addI(i < 5 ? 'water_manhole_cover' : i < 150 ? 'moon_rock_02' : pick(LITTER), x, i < 5 ? -.105 : -.052, z, R() * 6.3, i < 5 ? 1 : .18 + R() * (i < 150 ? .4 : .7)); }
+  for (const q of ROOMS) { if (q.open || q.stair) continue; const y = q.f * SH, n = Math.min(9, 2 + (q.x1 - q.x0) * (q.z1 - q.z0) / 16 | 0), home = /dorm|bunk|flat|mess|kit|cant|rest|cabin|dining|quart|lounge/i.test(q.id + q.type); for (let i = 0; i < n; i++) { const e = R() * 4 | 0, d = .24 + R() * .1, x = e < 2 ? q.x0 + R() * (q.x1 - q.x0) : e < 3 ? q.x0 + d : q.x1 - d, z = e >= 2 ? q.z0 + R() * (q.z1 - q.z0) : e ? q.z0 + d : q.z1 - d; if (!L.free(x, z, y) || near(x, z, 1.1, y)) continue; const k = R(); addI(k < .55 ? pick(['plastic_bottle_gallon', 'can_rusted', 'cigarette_pack', 'russian_food_cans_01']) : home ? pick(['pot_enamel_01', 'metal_jug', 'jug_01', 'wicker_basket_02', 'vintage_electric_kettle', 'potted_plant_04']) : pick(['oil_tin', 'plastic_crate_02', 'wicker_basket_02', 'moon_rock_02', 'metal_jug']), x, y + .002, z, R() * 6.3, .9 + R() * .2); } }
+  if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(quads, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); PM ||= lit(new THREE.MeshStandardMaterial({ map: posters(), alphaTest: .5, roughness: .7, envMap: A.env, envMapIntensity: .4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); const m = new THREE.Mesh(g, PM); m.matrixAutoUpdate = false; m.receiveShadow = true; root.add(m); }
+}

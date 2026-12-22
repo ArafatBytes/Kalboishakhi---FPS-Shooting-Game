@@ -6,7 +6,8 @@ W, P = sys.argv[1:3]; O = os.path.join(os.path.dirname(os.path.abspath(__file__)
 for f in glob.glob(W + '/*.bin') + glob.glob(W + '/gun/*.bin') + glob.glob(W + '/tex/*'): shutil.copy(f, O)
 clips = {}
 for f in glob.glob(W + '/*.clip.json'):
-    c = json.load(open(f)); k = os.path.basename(f).split('.')[0]; n = 150 if k in ('idle', 'nervous') else 1e9; clips[k] = {'fps': c['fps'], 'bones': c['bones'], 'q': [[round(v, 3) for v in r] for r in c['q'][:int(min(n, 1e6))]], 'p': c['p'][:int(min(n, 1e6))]}
+    c = json.load(open(f)); k = os.path.basename(f).split('.')[0]; move = k in ('walk', 'run', 'fwalk', 'frun', 'crouch'); n = 1e9 if move else 420; e = 1 if move else 3 # standing about needs only ten poses a second
+    c['q'], c['p'] = c['q'][:int(n)][::e], c['p'][:int(n)][::e]; n = 1e9; clips[k] = {'fps': c['fps'] // e, 'bones': c['bones'], 'q': [[round(v, 3) for v in r] for r in c['q'][:int(min(n, 1e6))]], 'p': c['p'][:int(min(n, 1e6))]}
 json.dump(clips, open(O + '/clips.json', 'w'), separators=(',', ':'))
 for g in ('kr7', 'mp', 'dhol'):
     d = W + '/gun/' + g; Image.open(d + '_c.png').convert('RGB').save(f'{O}/{g}_c.webp', quality=88, method=5); Image.open(d + '_n.png').convert('RGB').save(f'{O}/{g}_n.jpg', quality=88, subsampling=0); Image.open(d + '_o.png').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{O}/{g}_o.jpg', quality=90, subsampling=0)

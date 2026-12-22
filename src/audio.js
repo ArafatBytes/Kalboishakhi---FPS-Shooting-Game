@@ -1,4 +1,5 @@
 // Effects, ambience and music are synthesised at startup. Speech comes from dist/voice.js, made by tools/voices.py.
+const envelope = b => { const a = b.getChannelData(0), w = b.sampleRate / 30 | 0, o = new Float32Array(Math.ceil(a.length / w)); let m = 1e-4; for (let i = 0; i < o.length; i++) { let s = 0, n = 0; for (let j = i * w; j < Math.min(a.length, i * w + w); j += 4) { s += a[j] * a[j]; n++; } o[i] = Math.sqrt(s / (n || 1)); m = Math.max(m, o[i]); } return o.map(v => Math.min(1, v / m * 1.25)); };
 export class Audio {
   constructor() { this.b = {}; this.vol = .8; this.ready = false; this.vb = {}; this.cur = {}; }
   init() {
@@ -37,14 +38,17 @@ export class Audio {
   }
   place(t) { this.tuneAt = t; if (this.setP && t) { this.setP.positionX.value = t.x; this.setP.positionY.value = t.y; this.setP.positionZ.value = t.z; } }
   whenReady(f) { setTimeout(f, 700); }
+  // How loud a clip is, 30 times a second: this opens the speaker's mouth.
+  env = {};
   // Speaks one recorded line. Returns its length in seconds; decoding happens the first time a line is needed.
   voice(vo, k, i, pos, vol = 1, occ = 0, radio = false) {
     const id = `${vo}_${k}_${i}`, V = window.KB_VOICE?.[id]; if (!V) return 0; if (!this.ready) return V[0]; const c = this.ctx;
     const go = b => {
-      this.vb[id] = b; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol * 1.35; try { this.cur[vo]?.stop(); } catch { /* already over */ } this.cur[vo] = s; s.onended = () => { if (this.cur[vo] === s) this.cur[vo] = null; };
+      this.vb[id] = b; this.env[id] ||= envelope(b); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol * 1.35; s.playbackRate.value = .975 + Math.random() * .05; try { this.cur[vo]?.stop(); } catch { /* already over */ } this.cur[vo] = s; s.onended = () => { if (this.cur[vo] === s) this.cur[vo] = null; };
       if (radio) { this.play('radio', null, .22); s.connect(g).connect(this.radioIn); s.start(c.currentTime + .13); const q = this.b.radio; if (q) { const e = c.createBufferSource(), h = c.createGain(); e.buffer = q; h.gain.value = .16; e.connect(h).connect(this.master); e.start(c.currentTime + .13 + b.duration); } return; }
       let o = s; if (pos && this.lp) { const f = c.createBiquadFilter(), p = c.createPanner(), d = Math.hypot(pos.x - this.lp.x, pos.z - this.lp.z); f.type = 'lowpass'; f.frequency.value = Math.max(320, 15000 / (1 + occ * 4.5 + d * .05)); p.panningModel = 'HRTF'; p.refDistance = 3; p.rolloffFactor = 1; p.positionX.value = pos.x; p.positionY.value = pos.y ?? 1.5; p.positionZ.value = pos.z; s.connect(f); f.connect(p); o = p; }
-      o.connect(g); g.connect(this.master); if (this.indoor) g.connect(this.verb); s.start();
+      // a voice across the room carries more of the room than one beside you; outside there is only a faint slap off the walls
+      o.connect(g); g.connect(this.master); { const w = c.createGain(), d = pos && this.lp ? Math.hypot(pos.x - this.lp.x, pos.z - this.lp.z) : 0; w.gain.value = this.indoor ? Math.min(1.3, .42 + d * .06) : Math.min(.4, .1 + d * .014); g.connect(w).connect(this.verb); } s.start();
     };
     if (this.vb[id]) go(this.vb[id]); else { const t = atob(V[1]), u = new Uint8Array(t.length); for (let j = 0; j < t.length; j++) u[j] = t.charCodeAt(j); c.decodeAudioData(u.buffer).then(go, () => {}); } return V[0];
   }

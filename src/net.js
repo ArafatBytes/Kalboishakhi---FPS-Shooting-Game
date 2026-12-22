@@ -3,6 +3,7 @@
 import { Actor, wrap } from './ai.js';
 import { Rig } from './rig.js';
 import { GUNS } from './guns.js';
+import { blocked } from './crowd.js';
 
 export const clean = s => String(s ?? '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 16) || 'Officer';
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, STATES = ['guard', 'combat', 'investigate', 'alert', 'assault', 'cower', 'evac', 'escort'], ORDERS = ['', 'follow', 'hold', 'move', 'stack', 'clear', 'breach'];
@@ -76,11 +77,11 @@ export class Net {
 
 // Everything Game needs to show other human officers.
 export const mates = {
-  makeMate(p, i) { p.h = new Rig(i % 2 ? 'cop1' : 'cop2', p.gunK); p.h.root.position.set(p.pos.x, p.pos.y, p.pos.z); this.scene.add(p.h.root); p.t = { ...p.pos, yaw: p.yaw, pitch: 0, eyeH: p.eyeH, lean: 0 }; },
+  makeMate(p, i) { p.h = new Rig(['cop2', 'cop1', 'cop3'][i % 3], p.gunK); p.h.root.position.set(p.pos.x, p.pos.y, p.pos.z); this.scene.add(p.h.root); p.t = { ...p.pos, yaw: p.yaw, pitch: 0, eyeH: p.eyeH, lean: 0 }; },
   mateTick(p, dt) {
     if (!p.alive) return; const k = 1 - Math.exp(-dt * 15), o = { ...p.pos }, t = p.t; p.pos.x += (t.x - o.x) * k; p.pos.z += (t.z - o.z) * k; p.pos.y += (t.y - o.y) * k; p.yaw += wrap(t.yaw - p.yaw) * k; p.pitch += (t.pitch - p.pitch) * k; p.eyeH += (t.eyeH - p.eyeH) * k; p.lean += (t.lean - p.lean) * k; p.justFired = Math.max(0, p.justFired - dt);
     const vx = (p.pos.x - o.x) / Math.max(dt, .001), vz = (p.pos.z - o.z) / Math.max(dt, .001), mv = Math.hypot(p.pos.x - o.x, p.pos.z - o.z), q = Math.min(1, dt * 9); p.vx += (vx - p.vx) * q; p.vz += (vz - p.vz) * q; p.speed = Math.hypot(p.vx, p.vz); p.stepD += mv;
     if (p.stepD > (p.speed > 4.5 ? 1.53 : 1.16)) { p.stepD = 0; const run = p.speed > 4.5; this.audio.play(this.level.inside(p.pos.x, p.pos.z, p.pos.y) || p.pos.y > 1 ? 'step' + (Math.random() * 3 | 0) : 'mud', { ...p.pos, y: p.pos.y + .1 }, run ? .6 : p.crouch ? .08 : .28, 1, this.occ(p.pos)); if (this.host) this.noise(p.pos, run ? 13 : p.crouch ? 1.5 : 5, 'x'); }
-    if (this.host) this.trailTick(p); const h = p.h; h.root.position.set(p.pos.x, p.pos.y, p.pos.z); h.root.rotation.y = p.yaw; h.pose({ speed: p.speed, dir: wrap(Math.atan2(-p.vx, -p.vz) - p.yaw), crouch: p.crouch, pitch: p.pitch, mode: 'gun', aim: p.aim || p.justFired > 0, lean: p.lean, rel: p.rel > 0 ? 1 - p.rel : 0, level: this.level }, dt); p.lt = (p.lt || 0) - dt; if (p.lt < 0) { p.lt = .1; h.lit(this.level, this.brown); }
+    if (this.host) this.trailTick(p); const h = p.h; h.root.position.set(p.pos.x, p.pos.y, p.pos.z); h.root.rotation.y = p.yaw; h.pose({ speed: p.speed, dir: wrap(Math.atan2(-p.vx, -p.vz) - p.yaw), crouch: p.crouch, pitch: p.pitch, mode: 'gun', aim: p.aim || p.justFired > 0, lean: p.lean, rel: p.rel > 0 ? 1 - p.rel : 0, level: this.level, vx: p.vx, vz: p.vz, block: p.block || 0, mood: p.justFired > 0 ? 'angry' : 'calm' }, dt); p.lt = (p.lt || 0) - dt; if (p.lt < 0) { p.lt = .1; h.lit(this.level, this.brown); const c = this.cam.position; h.detail(Math.hypot(c.x - p.pos.x, c.y - p.pos.y - 1, c.z - p.pos.z), this.quality); p.block = blocked(p, this.everyone(), 1.2); }
   },
 };

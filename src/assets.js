@@ -16,6 +16,10 @@ function readMesh(buf) {
     g.setAttribute('skinWeight', new THREE.BufferAttribute(take(Uint8Array, head.n * 4), 4, true));
   }
   g.setIndex(new THREE.BufferAttribute(take(head.bones ? Uint16Array : Uint32Array, head.i), 1));
+  if (head.face) { // blinking, speech and expressions: offsets for the few hundred vertices that move
+    const { names, n } = head.face, at = take(Uint16Array, n), d = take(Int16Array, names.length * n * 3); g.morphTargetsRelative = true;
+    g.morphAttributes.position = names.map((_, k) => { const a = new Float32Array(head.n * 3); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) a[at[i] * 3 + c] = d[(k * n + i) * 3 + c] * 1e-5; return new THREE.BufferAttribute(a, 3); });
+  }
   g.userData.shared = true;
   return { head, geo: g };
 }

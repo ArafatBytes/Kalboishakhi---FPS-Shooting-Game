@@ -23,13 +23,13 @@ The `.bat` files need [Node.js](https://nodejs.org). They open Chrome or Edge in
   - lookout, whose whistle wakes everyone nearby
   - gang boss
 - **Difficulty:** Easy, Normal, Hard and Nightmare change how many there are, which kinds, and how well they fight. All the numbers are in `src/difficulty.js`.
-- **Voices:** everyone speaks Bangla. Subtitles can be Bangla, English or both. To use your own voice, run `Record voices.bat`, record lines, put the saved file in `assets/voice/own/` and build.
+- **Voices:** everyone speaks Dhaka street Bangla. *Strong slang* in the menu turns the worst swearing off. Subtitles can be Bangla, English or both. To use your own voice, run `Record voices.bat`, record lines, put the saved file in `assets/voice/own/` and build.
 
 ## Develop
 
 - `npm install`, then `npm run build` rebuilds the page and the server from `src/` (about a second)
 - `npm run assets` also repacks `assets/` into `dist/assets.js`; only needed when models or textures change
-- To change what people say, edit `src/lines.js`, run `python tools/voices.py <voice model>` (setup is described at the top of that file), then build
+- To change what people say, edit `src/lines.js`, run `python tools/voices.py <work folder> new` (setup is described at the top of that file and of `tools/voice_school.py`), then build
 - `npm test` checks the level, plays every mode in headless Chrome, then runs a LAN game with three browsers
 
 Do not edit `dist/` by hand. If it conflicts in a merge, fix `src/` and rebuild.
@@ -39,8 +39,11 @@ Do not edit `dist/` by hand. If it conflicts in a merge, fix `src/` and rebuild.
 | `src/main.js` | game rules, player, first-person weapon, HUD, menus |
 | `src/ai.js`, `src/difficulty.js` | officers, hostiles and workers; the four difficulty levels |
 | `src/lines.js` | everything anyone says, in Bangla with English subtitles, and who has which voice |
+| `src/post.js` | the finished picture: reflections on wet floors, light in rain and dust, eyes adapting, film look |
+| `src/clutter.js` | posters, weeds and litter |
+| `src/crowd.js` | how people keep out of each other's bodies |
 | `src/actions.js`, `src/effects.js` | first-person action animations; lamp shadows and dust |
-| `src/rig.js` | character animation (motion capture, IK, ragdoll), skin/cloth/metal shader, weapon models |
+| `src/rig.js` | character animation (motion capture, IK, ragdoll), faces, skin/cloth/metal shader, weapon models |
 | `src/net.js`, `src/lan-server.js` | co-op. The host's browser simulates everything; clients send actions and draw snapshots |
 | `src/maps/`, `src/mapkit.js`, `src/furnish.js` | the places. A map lists rooms, doors and stairs; `plan()` makes walls, windows and lamps, and `furnishRooms()` fills the rooms by type |
 | `src/missions.js`, `src/objectives.js` | the operations and mission types, and their rules |
